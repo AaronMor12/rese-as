@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reseñas" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Control de Reseñas</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+    .header-sub { font-size: 0.74rem; opacity: 0.8; }
+
+    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .stat-value { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .wrap { flex-wrap: wrap; }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .pct-btn {
+      flex: 1;
+      padding: 9px 10px;
+      font-size: 0.86rem;
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .pct-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 9px 0 4px; }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-pending { background: var(--danger-soft); color: var(--danger); }
+    .badge-sec { background: var(--accent-soft); color: var(--accent); }
+
+    .switch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd5e1; border-radius: 999px; transition: .2s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: .2s;
+    }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .money-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .money-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .money-val { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
+
+    .dates-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+      padding: 8px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+    }
+    .date-title { color: var(--muted); font-weight: 600; }
+    .date-val { font-weight: 700; margin-top: 2px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15,23,42,0.55);
+      display: none; align-items: flex-end; justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%; max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 18px 18px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .modal-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 0.9rem; }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; padding: 9px 14px;
+      border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Control de Reseñas</h1>
+    <div class="header-sub">Pedidos, reseñas y reembolsos</div>
+  </div>
+  <button class="btn-primary btn-sm" onclick="openFormModal()">+ Pedido</button>
+</header>
+
+<main>
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="row" style="margin-bottom:10px;">
+    <input type="text" id="searchInput" placeholder="Buscar vendedor, # pedido o producto..." />
+  </div>
+
+  <div class="chips" id="filterChips">
+    <button class="chip active" data-filter="todos">Todos</button>
+    <button class="chip" data-filter="falta_resena">Falta reseña</button>
+    <button class="chip" data-filter="esperando_reembolso">Esperando reembolso</button>
+    <button class="chip" data-filter="reembolsados">Reembolsados</button>
+  </div>
+
+  <div id="ordersList"></div>
+
+  <div class="card" style="margin-top:16px;">
+    <div style="font-size:0.9rem;font-weight:700;margin-bottom:4px;">Respaldo de datos</div>
+    <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+      Todo se guarda automáticamente en este teléfono. Puedes exportar o restaurar tu copia JSON.
+    </div>
+    <div class="row wrap">
+      <button class="btn-light btn-sm" onclick="exportBackup()">Exportar JSON</button>
+      <label class="btn-light btn-sm" style="margin:0;cursor:pointer;">
+        Importar JSON
+        <input type="file" id="importFile" accept=".json" style="display:none;" />
+      </label>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL: NUEVO / EDITAR PEDIDO -->
+<div class="modal-backdrop" id="orderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Nuevo pedido</h3>
+      <button class="btn-light btn-sm" onclick="closeModal()">Cerrar</button>
+    </div>
+
+    <input type="hidden" id="orderId" />
+
+    <label>Número de pedido (ej. Mercado Libre)</label>
+    <input type="text" id="orderNumber" placeholder="Ej. 2000001234567890" />
+
+    <label>Nombre del vendedor / tienda</label>
+    <input type="text" id="seller" placeholder="Ej. Tech Store / Contacto WhatsApp" />
+
+    <label>Producto (opcional)</label>
+    <input type="text" id="product" placeholder="Ej. Audífonos, lámpara, teclado..." />
+
+    <div class="row">
+      <div style="flex:1;">
+        <label>Fecha del pedido</label>
+        <input type="date" id="orderDate" />
+      </div>
+      <div style="flex:1;">
+        <label>Precio del pedido ($)</label>
+        <input type="number" id="price" min="0" step="0.01" placeholder="0.00" oninput="updateCalcPreview()" />
+      </div>
+    </div>
+
+    <label>Porcentaje de reembolso</label>
+    <div class="row">
+      <button type="button" class="pct-btn active" id="pct100Btn" onclick="setPct(100)">100%</button>
+      <button type="button" class="pct-btn" id="pct80Btn" onclick="setPct(80)">80%</button>
+      <input type="number" id="refundPct" min="0" max="100" step="1" value="100" style="flex:1;" oninput="syncPctButtons();updateCalcPreview()" />
+    </div>
+
+    <div class="money-box">
+      <div>
+        <div class="money-label">Pagaste</div>
+        <div class="money-val" id="calcPaid">$0.00</div>
+      </div>
+      <div>
+        <div class="money-label">Te reembolsan</div>
+        <div class="money-val" style="color:var(--success);" id="calcRefund">$0.00</div>
+      </div>
+      <div>
+        <div class="money-label">Costo real</div>
+        <div class="money-val" style="color:var(--warning);" id="calcCost">$0.00</div>
+      </div>
+    </div>
+
+    <div class="switch-bar">
+      <div>
+        <div style="font-size:0.9rem;font-weight:700;" id="reviewSwitchLabel">Reseña aún no hecha</div>
+        <div style="font-size:0.74rem;color:var(--muted);">Actívalo cuando ya publicaste la reseña</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="reviewDone" onchange="handleReviewToggle()" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <div style="flex:1;">
+        <label>Fecha de la reseña</label>
+        <input type="date" id="reviewDate" />
+      </div>
+      <div style="flex:1;">
+        <label>Fecha de reembolso</label>
+        <input type="date" id="refundDate" />
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <button class="btn-primary" style="flex:1;" onclick="saveOrder()">Guardar pedido</button>
+      <button class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteOrder()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'control_resenas_v1';
+  let orders = loadOrders();
+  let activeFilter = 'todos';
+
+  function loadOrders() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveOrders() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  }
+
+  function todayISO() {
+    const d = new Date();
+    const off = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - off).toISOString().slice(0, 10);
+  }
+
+  function money(n) {
+    return '$' + (Number(n) || 0).toFixed(2);
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function setPct(val) {
+    document.getElementById('refundPct').value = val;
+    syncPctButtons();
+    updateCalcPreview();
+  }
+
+  function syncPctButtons() {
+    const val = Number(document.getElementById('refundPct').value);
+    document.getElementById('pct100Btn').classList.toggle('active', val === 100);
+    document.getElementById('pct80Btn').classList.toggle('active', val === 80);
+  }
+
+  function updateCalcPreview() {
+    const price = Math.max(0, parseFloat(document.getElementById('price').value) || 0);
+    const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('refundPct').value) || 0));
+    const refund = price * (pct / 100);
+    const cost = Math.max(0, price - refund);
+    document.getElementById('calcPaid').textContent = money(price);
+    document.getElementById('calcRefund').textContent = money(refund);
+    document.getElementById('calcCost').textContent = money(cost);
+  }
+
+  function handleReviewToggle() {
+    const done = document.getElementById('reviewDone').checked;
+    document.getElementById('reviewSwitchLabel').textContent = done ? 'Reseña hecha' : 'Reseña aún no hecha';
+    if (done && !document.getElementById('reviewDate').value) {
+      document.getElementById('reviewDate').value = todayISO();
+    }
+  }
+
+  function openFormModal(id = null) {
+    const delBtn = document.getElementById('deleteBtn');
+    if (id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById('modalTitle').textContent = 'Editar pedido';
+      document.getElementById('orderId').value = o.id;
+      document.getElementById('orderNumber').value = o.orderNumber || '';
+      document.getElementById('seller').value = o.seller || '';
+      document.getElementById('product').value = o.product || '';
+      document.getElementById('orderDate').value = o.orderDate || '';
+      document.getElementById('price').value = o.price ?? '';
+      document.getElementById('refundPct').value = o.refundPct ?? 100;
+      document.getElementById('reviewDone').checked = Boolean(o.reviewDone);
+      document.getElementById('reviewDate').value = o.reviewDate || '';
+      document.getElementById('refundDate').value = o.refundDate || '';
+      delBtn.style.display = 'inline-flex';
+    } else {
+      document.getElementById('modalTitle').textContent = 'Nuevo pedido';
+      document.getElementById('orderId').value = '';
+      document.getElementById('orderNumber').value = '';
+      document.getElementById('seller').value = '';
+      document.getElementById('product').value = '';
+      document.getElementById('orderDate').value = todayISO();
+      document.getElementById('price').value = '';
+      document.getElementById('refundPct').value = 100;
+      document.getElementById('reviewDone').checked = false;
+      document.getElementById('reviewDate').value = '';
+      document.getElementById('refundDate').value = '';
+      delBtn.style.display = 'none';
+    }
+    syncPctButtons();
+    updateCalcPreview();
+    handleReviewToggle();
+    document.getElementById('orderModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('orderModal').classList.remove('open');
+  }
+
+  function saveOrder() {
+    const id = document.getElementById('orderId').value;
+    const orderNumber = document.getElementById('orderNumber').value.trim();
+    const seller = document.getElementById('seller').value.trim();
+    const product = document.getElementById('product').value.trim();
+    const orderDate = document.getElementById('orderDate').value;
+    const price = Math.max(0, parseFloat(document.getElementById('price').value) || 0);
+    const refundPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('refundPct').value) || 0));
+    const reviewDone = document.getElementById('reviewDone').checked;
+    const reviewDate = document.getElementById('reviewDate').value;
+    const refundDate = document.getElementById('refundDate').value;
+
+    if (!seller) return showToast('Escribe el nombre del vendedor');
+    if (price <= 0) return showToast('Escribe el precio del pedido');
+
+    const data = { orderNumber, seller, product, orderDate, price, refundPct, reviewDone, reviewDate, refundDate };
+
+    if (id) {
+      const o = orders.find(x => x.id === id);
+      if (o) Object.assign(o, data);
+      showToast('Pedido actualizado');
+    } else {
+      orders.unshift({ id: 'r_' + Date.now(), ...data });
+      showToast('Pedido guardado');
+    }
+
+    saveOrders();
+    closeModal();
+    render();
+  }
+
+  function deleteOrder() {
+    const id = document.getElementById('orderId').value;
+    if (!id || !confirm('¿Eliminar este registro?')) return;
+    orders = orders.filter(x => x.id !== id);
+    saveOrders();
+    closeModal();
+    render();
+    showToast('Registro eliminado');
+  }
+
+  function quickToggleReview(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    o.reviewDone = !o.reviewDone;
+    if (o.reviewDone && !o.reviewDate) o.reviewDate = todayISO();
+    saveOrders();
+    render();
+    showToast(o.reviewDone ? 'Reseña marcada como hecha' : 'Reseña marcada pendiente');
+  }
+
+  function quickMarkRefunded(id) {
+    const o = orders.find(x => x.id === id);
+    if (!o) return;
+    o.refundDate = todayISO();
+    saveOrders();
+    render();
+    showToast('Reembolso registrado con fecha de hoy');
+  }
+
+  document.getElementById('searchInput').addEventListener('input', render);
+
+  document.querySelectorAll('#filterChips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = chip.dataset.filter;
+      render();
+    });
+  });
+
+  function render() {
+    let pendingRefund = 0;
+    let totalRefunded = 0;
+    let totalRealCost = 0;
+    let pendingReviews = 0;
+
+    orders.forEach(o => {
+      const price = Number(o.price) || 0;
+      const pct = o.refundPct ?? 100;
+      const refund = price * (pct / 100);
+      totalRealCost += Math.max(0, price - refund);
+      if (o.refundDate) totalRefunded += refund;
+      else pendingRefund += refund;
+      if (!o.reviewDone) pendingReviews++;
+    });
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-box">
+        <div class="stat-label">Por recuperar</div>
+        <div class="stat-value" style="color:var(--warning);">${money(pendingRefund)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ya reembolsado</div>
+        <div class="stat-value" style="color:var(--success);">${money(totalRefunded)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Costo real total</div>
+        <div class="stat-value">${money(totalRealCost)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Falta reseña</div>
+        <div class="stat-value" style="color:${pendingReviews ? 'var(--danger)' : 'var(--success)'};">${pendingReviews}</div>
+      </div>
+    `;
+
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const list = orders.filter(o => {
+      const matchQ = !q
+        || (o.seller || '').toLowerCase().includes(q)
+        || (o.product || '').toLowerCase().includes(q)
+        || (o.orderNumber || '').toLowerCase().includes(q);
+      if (!matchQ) return false;
+      if (activeFilter === 'falta_resena') return !o.reviewDone;
+      if (activeFilter === 'esperando_reembolso') return !o.refundDate;
+      if (activeFilter === 'reembolsados') return Boolean(o.refundDate);
+      return true;
+    });
+
+    const container = document.getElementById('ordersList');
+    if (!list.length) {
+      container.innerHTML = `<div class="empty">No hay pedidos aquí todavía.<br>Toca <b>+ Pedido</b> para registrar el primero.</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(o => {
+      const price = Number(o.price) || 0;
+      const pct = o.refundPct ?? 100;
+      const refund = price * (pct / 100);
+      const cost = Math.max(0, price - refund);
+
+      const reviewBadge = o.reviewDone
+        ? `<span class="badge badge-ok">Reseña hecha</span>`
+        : `<span class="badge badge-pending">Falta reseña</span>`;
+
+      const refundBadge = o.refundDate
+        ? `<span class="badge badge-ok">Reembolsado</span>`
+        : `<span class="badge badge-warn">Pendiente</span>`;
+
+      return `
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div style="font-weight:700;font-size:1rem;">${escapeHtml(o.seller)}</div>
+              ${o.orderNumber ? `<div style="font-size:0.78rem;color:var(--accent);font-weight:600;">Pedido #${escapeHtml(o.orderNumber)}</div>` : ''}
+              ${o.product ? `<div style="font-size:0.82rem;color:var(--muted);">${escapeHtml(o.product)}</div>` : ''}
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800;font-size:1rem;">${money(refund)}</div>
+              <div style="font-size:0.72rem;color:var(--muted);">${pct}% de ${money(price)}</div>
+            </div>
+          </div>
+
+          <div class="row wrap" style="gap:6px;margin-top:8px;">
+            ${reviewBadge}
+            ${refundBadge}
+            ${cost > 0 ? `<span class="badge badge-sec">Costo real: ${money(cost)}</span>` : ''}
+          </div>
+
+          <div class="dates-grid">
+            <div>
+              <div class="date-title">Pedido</div>
+              <div class="date-val">${formatDate(o.orderDate)}</div>
+            </div>
+            <div>
+              <div class="date-title">Reseña</div>
+              <div class="date-val">${formatDate(o.reviewDate)}</div>
+            </div>
+            <div>
+              <div class="date-title">Reembolso</div>
+              <div class="date-val">${formatDate(o.refundDate)}</div>
+            </div>
+          </div>
+
+          <div class="row wrap">
+            <button class="btn-light btn-sm" style="flex:1;" onclick="quickToggleReview('${o.id}')">
+              ${o.reviewDone ? 'Desmarcar reseña' : 'Marcar reseña hecha'}
+            </button>
+            ${!o.refundDate ? `<button class="btn-success btn-sm" onclick="quickMarkRefunded('${o.id}')">Ya me reembolsaron</button>` : ''}
+            <button class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `respaldo-resenas-${todayISO()}.json`;
+    a.click();
+    showToast('Respaldo descargado');
+  }
+
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) return showToast('Archivo no válido');
+        orders = data;
+        saveOrders();
+        render();
+        showToast('Respaldo restaurado');
+      } catch {
+        showToast('Error al leer el archivo');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  render();
+</script>
+</body>
+</html>
