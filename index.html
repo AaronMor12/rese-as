@@ -160,7 +160,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding: 6px 0;
+      padding: 8px 0;
       border-bottom: 1px dashed var(--border);
       font-size: 0.85rem;
     }
@@ -190,19 +190,15 @@
     .money-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
     .money-val { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
 
-    .dates-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin: 10px 0 8px;
-      padding: 8px;
-      background: #f8fafc;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 0.75rem;
+    .order-meta {
+      margin: 10px 0 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    .date-title { color: var(--muted); font-weight: 600; }
-    .date-val { font-weight: 700; margin-top: 2px; }
 
     .modal-backdrop {
       position: fixed; inset: 0;
@@ -251,7 +247,7 @@
 <header>
   <div>
     <h1>Control de Reseñas</h1>
-    <div class="header-sub">Pedidos multiproveedor y reembolsos</div>
+    <div class="header-sub">Reembolsos por producto y folio</div>
   </div>
   <button class="btn-primary btn-sm" onclick="openFormModal()">+ Pedido</button>
 </header>
@@ -267,6 +263,7 @@
     <button class="chip active" data-filter="todos">Todos</button>
     <button class="chip" data-filter="falta_resena">Falta reseña</button>
     <button class="chip" data-filter="esperando_reembolso">Esperando reembolso</button>
+    <button class="chip" data-filter="parcial">Reembolso parcial</button>
     <button class="chip" data-filter="reembolsados">Reembolsados</button>
   </div>
 
@@ -287,7 +284,7 @@
   </div>
 </main>
 
-<!-- MODAL: NUEVO / EDITAR PEDIDO CON 1, 2 O 3+ PRODUCTOS -->
+<!-- MODAL: NUEVO / EDITAR PEDIDO -->
 <div class="modal-backdrop" id="orderModal">
   <div class="modal">
     <div class="modal-header">
@@ -303,18 +300,10 @@
     <label>Nombre del vendedor / tienda</label>
     <input type="text" id="seller" placeholder="Ej. Tech Store / Contacto WhatsApp" />
 
-    <div class="row">
-      <div style="flex:1;">
-        <label>Fecha del pedido</label>
-        <input type="date" id="orderDate" />
-      </div>
-      <div style="flex:1;">
-        <label>Fecha de reembolso (pedido)</label>
-        <input type="date" id="refundDate" />
-      </div>
-    </div>
+    <label>Fecha del pedido</label>
+    <input type="date" id="orderDate" />
 
-    <div class="section-tag">Productos en este pedido (1, 2, 3 o más)</div>
+    <div class="section-tag">Agregar producto al pedido (1, 2, 3 o más)</div>
     <div class="item-box">
       <label style="margin-top:0;">Nombre del producto</label>
       <input type="text" id="itemName" placeholder="Ej. Audífonos, cable USB-C, soporte..." />
@@ -330,6 +319,13 @@
         </div>
       </div>
 
+      <div class="row">
+        <div style="flex:1;">
+          <label>Fecha reembolso producto (opcional)</label>
+          <input type="date" id="itemRefundDate" />
+        </div>
+      </div>
+
       <div class="row wrap" style="margin-top:8px;">
         <button type="button" class="btn-light btn-sm" onclick="document.getElementById('itemPct').value=100">100%</button>
         <button type="button" class="btn-light btn-sm" onclick="document.getElementById('itemPct').value=80">80%</button>
@@ -337,11 +333,11 @@
           <input type="checkbox" id="itemReviewDone" />
           Reseña hecha
         </label>
-        <button type="button" class="btn-dark btn-sm" style="margin-left:auto;" onclick="addItemToDraft()">+ Agregar al pedido</button>
+        <button type="button" class="btn-dark btn-sm" style="margin-left:auto;" onclick="addItemToDraft()">+ Agregar</button>
       </div>
     </div>
 
-    <div class="section-tag">Lista del pedido</div>
+    <div class="section-tag">Productos en este pedido</div>
     <div id="draftItemsList" class="item-box"></div>
 
     <div class="money-box">
@@ -350,12 +346,12 @@
         <div class="money-val" id="calcPaid">$0.00</div>
       </div>
       <div>
-        <div class="money-label">Reembolso esp.</div>
-        <div class="money-val" style="color:var(--success);" id="calcRefund">$0.00</div>
+        <div class="money-label">Por caer</div>
+        <div class="money-val" style="color:var(--warning);" id="calcPending">$0.00</div>
       </div>
       <div>
         <div class="money-label">Costo real</div>
-        <div class="money-val" style="color:var(--warning);" id="calcCost">$0.00</div>
+        <div class="money-val" style="color:var(--accent);" id="calcCost">$0.00</div>
       </div>
     </div>
 
@@ -384,23 +380,39 @@
     }
   }
 
-  // Compatibilidad con registros antiguos de 1 solo producto
   function normalizeOrders(list) {
     return list.map(o => {
-      if (Array.isArray(o.items)) return o;
+      const legacyRefundDate = o.refundDate || '';
+      if (Array.isArray(o.items)) {
+        return {
+          id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          orderNumber: o.orderNumber || '',
+          seller: o.seller || '',
+          orderDate: o.orderDate || '',
+          items: o.items.map(it => ({
+            id: it.id || 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+            name: it.name || 'Producto',
+            price: Number(it.price) || 0,
+            refundPct: it.refundPct ?? 100,
+            reviewDone: Boolean(it.reviewDone),
+            reviewDate: it.reviewDate || '',
+            refundDate: it.refundDate || legacyRefundDate || ''
+          }))
+        };
+      }
       return {
         id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
         orderNumber: o.orderNumber || '',
         seller: o.seller || '',
         orderDate: o.orderDate || '',
-        refundDate: o.refundDate || '',
         items: [{
           id: 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
           name: o.product || 'Producto',
           price: Number(o.price) || 0,
           refundPct: o.refundPct ?? 100,
           reviewDone: Boolean(o.reviewDone),
-          reviewDate: o.reviewDate || ''
+          reviewDate: o.reviewDate || '',
+          refundDate: legacyRefundDate
         }]
       };
     });
@@ -433,25 +445,49 @@
     setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  function itemRefundAmount(it) {
+    const p = Math.max(0, Number(it.price) || 0);
+    const pct = Math.min(100, Math.max(0, Number(it.refundPct ?? 100)));
+    return p * (pct / 100);
+  }
+
   function calcOrderMetrics(o) {
     const items = Array.isArray(o.items) ? o.items : [];
     let paid = 0;
-    let refund = 0;
-    let doneCount = 0;
+    let refundTotal = 0;
+    let refundedAmount = 0;
+    let pendingAmount = 0;
+    let reviewsDone = 0;
+    let refundedItems = 0;
+
     items.forEach(it => {
       const p = Math.max(0, Number(it.price) || 0);
-      const pct = Math.min(100, Math.max(0, Number(it.refundPct ?? 100)));
+      const ref = itemRefundAmount(it);
       paid += p;
-      refund += p * (pct / 100);
-      if (it.reviewDone) doneCount++;
+      refundTotal += ref;
+      if (it.refundDate) {
+        refundedAmount += ref;
+        refundedItems++;
+      } else {
+        pendingAmount += ref;
+      }
+      if (it.reviewDone) reviewsDone++;
     });
+
+    const count = items.length;
     return {
       paid,
-      refund,
-      cost: Math.max(0, paid - refund),
-      count: items.length,
-      doneCount,
-      allReviewsDone: items.length > 0 && doneCount === items.length
+      refundTotal,
+      refundedAmount,
+      pendingAmount,
+      cost: Math.max(0, paid - refundTotal),
+      count,
+      reviewsDone,
+      refundedItems,
+      allReviewsDone: count > 0 && reviewsDone === count,
+      refundStatus: count === 0 || refundedItems === 0
+        ? 'pendiente'
+        : refundedItems === count ? 'completo' : 'parcial'
     };
   }
 
@@ -460,6 +496,7 @@
     document.getElementById('itemName').value = '';
     document.getElementById('itemPrice').value = '';
     document.getElementById('itemPct').value = 100;
+    document.getElementById('itemRefundDate').value = '';
     document.getElementById('itemReviewDone').checked = false;
 
     if (id) {
@@ -470,7 +507,6 @@
       document.getElementById('orderNumber').value = o.orderNumber || '';
       document.getElementById('seller').value = o.seller || '';
       document.getElementById('orderDate').value = o.orderDate || '';
-      document.getElementById('refundDate').value = o.refundDate || '';
       draftItems = (o.items || []).map(it => ({ ...it }));
       delBtn.style.display = 'inline-flex';
     } else {
@@ -479,7 +515,6 @@
       document.getElementById('orderNumber').value = '';
       document.getElementById('seller').value = '';
       document.getElementById('orderDate').value = todayISO();
-      document.getElementById('refundDate').value = '';
       draftItems = [];
       delBtn.style.display = 'none';
     }
@@ -495,6 +530,7 @@
     const name = document.getElementById('itemName').value.trim() || `Producto ${draftItems.length + 1}`;
     const price = parseFloat(document.getElementById('itemPrice').value);
     const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
+    const refundDate = document.getElementById('itemRefundDate').value;
     const reviewDone = document.getElementById('itemReviewDone').checked;
 
     if (isNaN(price) || price <= 0) return showToast('Escribe el precio del producto');
@@ -505,12 +541,14 @@
       price,
       refundPct: pct,
       reviewDone,
-      reviewDate: reviewDone ? todayISO() : ''
+      reviewDate: reviewDone ? todayISO() : '',
+      refundDate
     });
 
     document.getElementById('itemName').value = '';
     document.getElementById('itemPrice').value = '';
     document.getElementById('itemPct').value = 100;
+    document.getElementById('itemRefundDate').value = '';
     document.getElementById('itemReviewDone').checked = false;
     renderDraftItems();
   }
@@ -526,13 +564,13 @@
       wrap.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);text-align:center;padding:6px;">Agrega 1, 2, 3 o más productos arriba</div>`;
     } else {
       wrap.innerHTML = draftItems.map((it, idx) => {
-        const subRefund = (Number(it.price) || 0) * ((Number(it.refundPct ?? 100)) / 100);
+        const subRef = itemRefundAmount(it);
         return `
           <div class="item-row">
             <div style="flex:1;min-width:0;">
               <b>${escapeHtml(it.name)}</b>
               <div style="font-size:0.74rem;color:var(--muted);">
-                ${money(it.price)} · ${it.refundPct ?? 100}% (${money(subRefund)}) · ${it.reviewDone ? 'Reseña hecha' : 'Pendiente'}
+                ${money(it.price)} · ${it.refundPct ?? 100}% (${money(subRef)}) · ${it.reviewDone ? 'Reseña hecha' : 'Pendiente'}${it.refundDate ? ` · Reemb. ${formatDate(it.refundDate)}` : ''}
               </div>
             </div>
             <button type="button" class="btn-danger btn-sm" style="padding:4px 8px;" onclick="removeDraftItem(${idx})">✕</button>
@@ -543,7 +581,7 @@
 
     const m = calcOrderMetrics({ items: draftItems });
     document.getElementById('calcPaid').textContent = money(m.paid);
-    document.getElementById('calcRefund').textContent = money(m.refund);
+    document.getElementById('calcPending').textContent = money(m.pendingAmount);
     document.getElementById('calcCost').textContent = money(m.cost);
   }
 
@@ -552,239 +590,8 @@
     const orderNumber = document.getElementById('orderNumber').value.trim();
     const seller = document.getElementById('seller').value.trim();
     const orderDate = document.getElementById('orderDate').value;
-    const refundDate = document.getElementById('refundDate').value;
 
-    // Permite guardar rápido si el usuario llenó un solo producto sin tocar "+ Agregar al pedido"
     const pendingName = document.getElementById('itemName').value.trim();
     const pendingPrice = parseFloat(document.getElementById('itemPrice').value);
     if (!draftItems.length && !isNaN(pendingPrice) && pendingPrice > 0) {
       const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
-      const reviewDone = document.getElementById('itemReviewDone').checked;
-      draftItems.push({
-        id: 'it_' + Date.now(),
-        name: pendingName || 'Producto 1',
-        price: pendingPrice,
-        refundPct: pct,
-        reviewDone,
-        reviewDate: reviewDone ? todayISO() : ''
-      });
-    }
-
-    if (!seller) return showToast('Escribe el nombre del vendedor');
-    if (!draftItems.length) return showToast('Agrega al menos un producto al pedido');
-
-    const payload = { orderNumber, seller, orderDate, refundDate, items: draftItems.map(it => ({ ...it })) };
-
-    if (id) {
-      const o = orders.find(x => x.id === id);
-      if (o) Object.assign(o, payload);
-      showToast('Pedido actualizado');
-    } else {
-      orders.unshift({ id: 'r_' + Date.now(), ...payload });
-      showToast('Pedido guardado');
-    }
-
-    saveOrders();
-    closeModal();
-    render();
-  }
-
-  function deleteOrder() {
-    const id = document.getElementById('orderId').value;
-    if (!id || !confirm('¿Eliminar este pedido?')) return;
-    orders = orders.filter(x => x.id !== id);
-    saveOrders();
-    closeModal();
-    render();
-    showToast('Pedido eliminado');
-  }
-
-  function toggleItemReview(orderId, itemId) {
-    const o = orders.find(x => x.id === orderId);
-    if (!o) return;
-    const it = (o.items || []).find(x => x.id === itemId);
-    if (!it) return;
-    it.reviewDone = !it.reviewDone;
-    if (it.reviewDone && !it.reviewDate) it.reviewDate = todayISO();
-    saveOrders();
-    render();
-    showToast(it.reviewDone ? 'Reseña marcada como hecha' : 'Reseña marcada pendiente');
-  }
-
-  function quickMarkRefunded(id) {
-    const o = orders.find(x => x.id === id);
-    if (!o) return;
-    o.refundDate = todayISO();
-    saveOrders();
-    render();
-    showToast('Reembolso registrado con fecha de hoy');
-  }
-
-  document.getElementById('searchInput').addEventListener('input', render);
-
-  document.querySelectorAll('#filterChips .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      activeFilter = chip.dataset.filter;
-      render();
-    });
-  });
-
-  function render() {
-    let pendingRefund = 0;
-    let totalRefunded = 0;
-    let totalRealCost = 0;
-    let pendingItemsReviews = 0;
-
-    orders.forEach(o => {
-      const m = calcOrderMetrics(o);
-      totalRealCost += m.cost;
-      if (o.refundDate) totalRefunded += m.refund;
-      else pendingRefund += m.refund;
-      pendingItemsReviews += (m.count - m.doneCount);
-    });
-
-    document.getElementById('statsGrid').innerHTML = `
-      <div class="stat-box">
-        <div class="stat-label">Por recuperar</div>
-        <div class="stat-value" style="color:var(--warning);">${money(pendingRefund)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Ya reembolsado</div>
-        <div class="stat-value" style="color:var(--success);">${money(totalRefunded)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Costo real total</div>
-        <div class="stat-value">${money(totalRealCost)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Productos sin reseña</div>
-        <div class="stat-value" style="color:${pendingItemsReviews ? 'var(--danger)' : 'var(--success)'};">${pendingItemsReviews}</div>
-      </div>
-    `;
-
-    const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    const list = orders.filter(o => {
-      const m = calcOrderMetrics(o);
-      const matchItems = (o.items || []).some(it => (it.name || '').toLowerCase().includes(q));
-      const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems;
-      if (!matchQ) return false;
-      if (activeFilter === 'falta_resena') return !m.allReviewsDone;
-      if (activeFilter === 'esperando_reembolso') return !o.refundDate;
-      if (activeFilter === 'reembolsados') return Boolean(o.refundDate);
-      return true;
-    });
-
-    const container = document.getElementById('ordersList');
-    if (!list.length) {
-      container.innerHTML = `<div class="empty">No hay pedidos aquí todavía.<br>Toca <b>+ Pedido</b> para registrar el primero.</div>`;
-      return;
-    }
-
-    container.innerHTML = list.map(o => {
-      const m = calcOrderMetrics(o);
-      const reviewBadge = m.allReviewsDone
-        ? `<span class="badge badge-ok">Reseñas listas (${m.doneCount}/${m.count})</span>`
-        : `<span class="badge badge-pending">Falta reseña (${m.doneCount}/${m.count})</span>`;
-
-      const refundBadge = o.refundDate
-        ? `<span class="badge badge-ok">Reembolsado</span>`
-        : `<span class="badge badge-warn">Pendiente</span>`;
-
-      const itemsHtml = (o.items || []).map(it => {
-        const subRef = (Number(it.price) || 0) * ((Number(it.refundPct ?? 100)) / 100);
-        return `
-          <div class="item-row">
-            <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;">${escapeHtml(it.name)}</div>
-              <div style="font-size:0.73rem;color:var(--muted);">
-                ${money(it.price)} · ${it.refundPct ?? 100}% → ${money(subRef)}${it.reviewDate ? ` · Reseña ${formatDate(it.reviewDate)}` : ''}
-              </div>
-            </div>
-            <button class="btn-sm ${it.reviewDone ? 'btn-light' : 'btn-primary'}" onclick="toggleItemReview('${o.id}','${it.id}')">
-              ${it.reviewDone ? '✓ Hecha' : 'Marcar'}
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="card">
-          <div class="row-between">
-            <div>
-              <div style="font-weight:700;font-size:1rem;">${escapeHtml(o.seller)}</div>
-              ${o.orderNumber ? `<div style="font-size:0.78rem;color:var(--accent);font-weight:600;">Pedido #${escapeHtml(o.orderNumber)}</div>` : ''}
-            </div>
-            <div style="text-align:right;">
-              <div style="font-weight:800;font-size:1rem;">${money(m.refund)}</div>
-              <div style="font-size:0.72rem;color:var(--muted);">Total ${money(m.paid)}</div>
-            </div>
-          </div>
-
-          <div class="row wrap" style="gap:6px;margin-top:8px;">
-            ${reviewBadge}
-            ${refundBadge}
-            ${m.cost > 0 ? `<span class="badge badge-sec">Costo real: ${money(m.cost)}</span>` : ''}
-          </div>
-
-          <div class="item-box">${itemsHtml}</div>
-
-          <div class="dates-grid">
-            <div>
-              <div class="date-title">Fecha de pedido</div>
-              <div class="date-val">${formatDate(o.orderDate)}</div>
-            </div>
-            <div>
-              <div class="date-title">Fecha de reembolso</div>
-              <div class="date-val">${formatDate(o.refundDate)}</div>
-            </div>
-          </div>
-
-          <div class="row wrap">
-            ${!o.refundDate ? `<button class="btn-success btn-sm" style="flex:1;" onclick="quickMarkRefunded('${o.id}')">Ya me reembolsaron</button>` : ''}
-            <button class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar / + Producto</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `respaldo-resenas-${todayISO()}.json`;
-    a.click();
-    showToast('Respaldo descargado');
-  }
-
-  document.getElementById('importFile').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (!Array.isArray(data)) return showToast('Archivo no válido');
-        orders = normalizeOrders(data);
-        saveOrders();
-        render();
-        showToast('Respaldo restaurado');
-      } catch {
-        showToast('Error al leer el archivo');
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[m]));
-  }
-
-  render();
-</script>
-</body>
-</html>
