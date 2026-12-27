@@ -6,24 +6,26 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Reseñas" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#334155" />
   <title>Control de Reseñas</title>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --primary: #0f172a;
-      --accent: #2563eb;
-      --accent-soft: #dbeafe;
-      --success: #16a34a;
-      --success-soft: #dcfce7;
-      --danger: #dc2626;
+      --bg: #e5e7eb;
+      --surface: #f8fafc;
+      --surface-2: #d1d5db;
+      --primary: #374151;
+      --primary-hover: #1f2937;
+      --accent: #4b5563;
+      --accent-soft: #e5e7eb;
+      --success: #3f6212;
+      --success-soft: #ecfccb;
+      --danger: #991b1b;
       --danger-soft: #fee2e2;
-      --warning: #d97706;
+      --warning: #92400e;
       --warning-soft: #fef3c7;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #cbd5e1;
       --radius: 14px;
     }
 
@@ -33,7 +35,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 40px;
+      padding-bottom: 44px;
     }
 
     header {
@@ -41,15 +43,15 @@
       top: 0;
       z-index: 20;
       background: var(--primary);
-      color: #fff;
+      color: #f9fafb;
       padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      border-bottom: 1px solid #4b5563;
     }
     header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; }
-    .header-sub { font-size: 0.74rem; opacity: 0.8; }
+    .header-sub { font-size: 0.74rem; color: #d1d5db; }
 
     main { max-width: 680px; margin: 0 auto; padding: 14px; }
 
@@ -65,7 +67,7 @@
 
     .plat-btn, .acc-chip {
       white-space: nowrap;
-      background: #fff;
+      background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
       padding: 7px 12px;
@@ -74,44 +76,46 @@
       font-weight: 700;
     }
     .plat-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--primary);
+      color: #f9fafb;
+      border-color: var(--primary);
     }
+
     .acc-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #fff;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 2px 4px 2px 2px;
       flex-shrink: 0;
     }
     .acc-pill.active {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
     .acc-pill .acc-chip {
       border: none;
       background: transparent;
       padding: 5px 10px;
     }
-    .acc-pill.active .acc-chip { color: #fff; }
+    .acc-pill.active .acc-chip { color: #f9fafb; }
     .acc-edit-btn {
-      background: rgba(15,23,42,0.08);
-      color: var(--primary);
+      background: rgba(17, 24, 39, 0.08);
+      color: var(--text);
       border-radius: 999px;
       padding: 4px 7px;
       font-size: 0.72rem;
     }
     .acc-pill.active .acc-edit-btn {
-      background: rgba(255,255,255,0.18);
-      color: #fff;
+      background: rgba(255, 255, 255, 0.16);
+      color: #f9fafb;
     }
 
     .accounts-wrap {
-      background: #e2e8f0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       padding: 6px;
       border-radius: 14px;
       margin: 6px 0 12px;
@@ -126,8 +130,8 @@
     .alert-banner {
       display: none;
       background: var(--danger-soft);
-      border: 1px solid #fecaca;
-      color: #991b1b;
+      border: 1px solid #fca5a5;
+      color: var(--danger);
       border-radius: var(--radius);
       padding: 11px 13px;
       margin-bottom: 12px;
@@ -158,7 +162,6 @@
       border-radius: var(--radius);
       padding: 14px;
       margin-bottom: 10px;
-      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
     }
 
     .row { display: flex; gap: 8px; align-items: center; }
@@ -178,11 +181,11 @@
       gap: 6px;
     }
     button:active { transform: scale(0.98); }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-dark { background: var(--primary); color: #fff; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); }
-    .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-primary { background: #6b7280; color: #fff; }
+    .btn-dark { background: var(--primary); color: #f9fafb; }
+    .btn-success { background: #4b5563; color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #fca5a5; }
+    .btn-light { background: #e5e7eb; color: var(--text); border: 1px solid var(--border); }
     .btn-sm { padding: 7px 10px; font-size: 0.78rem; border-radius: 8px; }
     .btn-block { width: 100%; }
 
@@ -196,7 +199,7 @@
       color: var(--text);
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--accent); }
+    input:focus, select:focus { border-color: var(--primary); }
     label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 9px 0 4px; }
 
     .chips {
@@ -213,17 +216,18 @@
       border-radius: 999px;
       font-size: 0.82rem;
       font-weight: 600;
-      background: #fff;
+      background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
     }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.active { background: var(--primary); color: #f9fafb; border-color: var(--primary); }
 
     .view-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: #e2e8f0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       padding: 4px;
       border-radius: 12px;
       margin-bottom: 10px;
@@ -236,9 +240,9 @@
       font-size: 0.84rem;
     }
     .view-btn.active {
-      background: #fff;
-      color: var(--primary);
-      box-shadow: 0 1px 3px rgba(15,23,42,0.08);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
 
     .badge {
@@ -252,8 +256,8 @@
     .badge-ok { background: var(--success-soft); color: var(--success); }
     .badge-warn { background: var(--warning-soft); color: var(--warning); }
     .badge-pending { background: var(--danger-soft); color: var(--danger); }
-    .badge-sec { background: var(--accent-soft); color: var(--accent); }
-    .badge-plat { background: #ede9fe; color: #5b21b6; }
+    .badge-sec { background: #e5e7eb; color: #374151; }
+    .badge-plat { background: #d1d5db; color: #1f2937; }
 
     .vendor-header {
       cursor: pointer;
@@ -273,7 +277,7 @@
     .vendor-card.open .chevron { transform: rotate(180deg); }
 
     .nested-order {
-      background: #f8fafc;
+      background: #f1f5f9;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 11px;
@@ -282,7 +286,7 @@
     .nested-order:last-child { margin-bottom: 0; }
 
     .item-box {
-      background: #f8fafc;
+      background: #f1f5f9;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
@@ -307,12 +311,12 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .switch-mini input { width: auto; accent-color: var(--success); }
+    .switch-mini input { width: auto; accent-color: var(--primary); }
 
     .money-box {
       margin-top: 10px;
       padding: 10px 12px;
-      background: #f8fafc;
+      background: #f1f5f9;
       border: 1px solid var(--border);
       border-radius: 10px;
       display: grid;
@@ -336,13 +340,13 @@
 
     .modal-backdrop {
       position: fixed; inset: 0;
-      background: rgba(15,23,42,0.55);
+      background: rgba(17, 24, 39, 0.55);
       display: none; align-items: flex-end; justify-content: center;
       z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff;
+      background: var(--surface);
       width: 100%; max-width: 680px;
       max-height: 92vh;
       overflow-y: auto;
@@ -368,7 +372,7 @@
 
     .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: var(--primary); color: #fff; padding: 9px 14px;
+      background: var(--primary-hover); color: #f9fafb; padding: 9px 14px;
       border-radius: 999px; font-size: 0.84rem; font-weight: 600;
       opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
       white-space: nowrap;
@@ -383,7 +387,7 @@
     <h1>Control de Reseñas</h1>
     <div class="header-sub" id="headerScopeLabel">Todas las plataformas</div>
   </div>
-  <button type="button" class="btn-primary btn-sm" id="addOrderBtn">+ Pedido</button>
+  <button type="button" class="btn-light btn-sm" id="addOrderBtn">+ Pedido</button>
 </header>
 
 <main>
@@ -472,7 +476,7 @@
       <option value="general">General / Varias</option>
     </select>
     <div class="row" style="margin-top:14px;">
-      <button type="button" class="btn-primary" style="flex:1;" onclick="saveAccount()">Guardar nombre</button>
+      <button type="button" class="btn-dark" style="flex:1;" onclick="saveAccount()">Guardar nombre</button>
     </div>
   </div>
 </div>
@@ -561,12 +565,12 @@
       </div>
       <div>
         <div class="money-label">Costo real</div>
-        <div class="money-val" style="color:var(--accent);" id="calcCost">$0.00</div>
+        <div class="money-val" id="calcCost">$0.00</div>
       </div>
     </div>
 
     <div class="row" style="margin-top:14px;">
-      <button type="button" class="btn-primary" style="flex:1;" onclick="saveOrder()">Guardar pedido</button>
+      <button type="button" class="btn-dark" style="flex:1;" onclick="saveOrder()">Guardar pedido</button>
       <button type="button" class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteOrder()">Eliminar</button>
     </div>
   </div>
@@ -747,8 +751,6 @@
 
   function deleteAccount(accountId) {
     if (store.accounts.length <= 1) return showToast('Debe quedar al menos una cuenta');
-    const acc = store.accounts.find(a => a.id === accountId);
-    if (!acc || !confirm(`¿Borrar la cuenta "${acc.name}"? Sus pedidos pasarán a la primera cuenta.`)) return;
     store.accounts = store.accounts.filter(a => a.id !== accountId);
     const fallback = store.accounts[0].id;
     store.orders.forEach(o => {
@@ -778,7 +780,6 @@
       document.getElementById('accPlatformSelect').value = activePlatform === 'todas' ? 'ml' : activePlatform;
     }
     document.getElementById('accountModal').classList.add('open');
-    setTimeout(() => document.getElementById('accNameInput').focus(), 80);
   }
 
   function closeAccountModal() {
@@ -799,541 +800,5 @@
       }
       showToast('Nombre actualizado');
     } else {
-      const id = 'acc_' + Date.now();
-      store.accounts.push({ id, name, platform });
-      activeAccount = id;
-      showToast('Cuenta agregada');
-    }
-    saveStore();
-    closeAccountModal();
-    renderAccountSelectors();
-    updateHeaderLabel();
-    render();
-  }
-
-  function getOrdersForView() {
-    return store.orders.filter(o => {
-      if (activePlatform !== 'todas' && o.platform !== activePlatform) return false;
-      if (activeAccount !== 'todas' && o.accountId !== activeAccount) return false;
-      return true;
-    });
-  }
-
-  function vendorKey(name) {
-    return String(name || 'Sin vendedor')
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ');
-  }
-
-  function todayISO() {
-    const d = new Date();
-    const off = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - off).toISOString().slice(0, 10);
-  }
-
-  function daysSince(iso) {
-    if (!iso) return 0;
-    const [y, m, d] = iso.split('-').map(Number);
-    const start = new Date(y, m - 1, d);
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return Math.floor((today - start) / 86400000);
-  }
-
-  function money(n) {
-    return '$' + (Number(n) || 0).toFixed(2);
-  }
-
-  function formatDate(iso) {
-    if (!iso) return '—';
-    const [y, m, d] = iso.split('-');
-    return `${d}/${m}/${y}`;
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
-  }
-
-  function updateHeaderLabel() {
-    const platTxt = activePlatform === 'todas' ? 'Todas las plataformas' : (PLATFORMS[activePlatform] || activePlatform);
-    const accTxt = activeAccount === 'todas' ? 'Todas las cuentas' : getAccountName(activeAccount);
-    document.getElementById('headerScopeLabel').textContent = `${platTxt} · ${accTxt}`;
-  }
-
-  function setPlatform(plat) {
-    activePlatform = plat;
-    document.querySelectorAll('#platformBar .plat-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.plat === plat);
-    });
-    updateHeaderLabel();
-    render();
-  }
-
-  function setAccount(acc) {
-    activeAccount = acc;
-    renderAccountSelectors();
-    updateHeaderLabel();
-    render();
-  }
-
-  function setGroupMode(mode) {
-    groupMode = mode;
-    document.getElementById('viewVendorBtn').classList.toggle('active', mode === 'vendor');
-    document.getElementById('viewOrderBtn').classList.toggle('active', mode === 'order');
-    render();
-  }
-
-  function toggleVendorAccordion(key) {
-    if (openVendors.has(key)) openVendors.delete(key);
-    else openVendors.add(key);
-    render();
-  }
-
-  function itemRefundAmount(it) {
-    const p = Math.max(0, Number(it.price) || 0);
-    const pct = Math.min(100, Math.max(0, Number(it.refundPct ?? 100)));
-    return p * (pct / 100);
-  }
-
-  function calcOrderMetrics(o) {
-    const items = Array.isArray(o.items) ? o.items : [];
-    let paid = 0;
-    let refundTotal = 0;
-    let refundedAmount = 0;
-    let pendingAmount = 0;
-    let reviewsDone = 0;
-    let refundedItems = 0;
-    let overdueReviews = 0;
-    const age = daysSince(o.orderDate);
-
-    items.forEach(it => {
-      const p = Math.max(0, Number(it.price) || 0);
-      const ref = itemRefundAmount(it);
-      paid += p;
-      refundTotal += ref;
-      if (it.refundDate) {
-        refundedAmount += ref;
-        refundedItems++;
-      } else {
-        pendingAmount += ref;
-      }
-      if (it.reviewDone) reviewsDone++;
-      else if (o.orderDate && age >= ALERT_DAYS) overdueReviews++;
-    });
-
-    const count = items.length;
-    return {
-      paid,
-      refundTotal,
-      refundedAmount,
-      pendingAmount,
-      cost: Math.max(0, paid - refundTotal),
-      count,
-      reviewsDone,
-      refundedItems,
-      overdueReviews,
-      age,
-      allReviewsDone: count > 0 && reviewsDone === count,
-      refundStatus: count === 0 || refundedItems === 0
-        ? 'pendiente'
-        : refundedItems === count ? 'completo' : 'parcial'
-    };
-  }
-
-  function refreshSellerSuggestions() {
-    const seen = new Map();
-    getOrdersForView().forEach(o => {
-      const k = vendorKey(o.seller);
-      if (!seen.has(k)) seen.set(k, o.seller || 'Sin vendedor');
-    });
-    document.getElementById('sellerSuggestions').innerHTML =
-      Array.from(seen.values()).map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
-  }
-
-  function openFormModal(id = null, presetSeller = '', presetPlat = '', presetAcc = '') {
-    renderAccountSelectors();
-    refreshSellerSuggestions();
-    const delBtn = document.getElementById('deleteBtn');
-    document.getElementById('itemName').value = '';
-    document.getElementById('itemPrice').value = '';
-    document.getElementById('itemPct').value = 100;
-    document.getElementById('itemRefundDate').value = '';
-    document.getElementById('itemReviewDone').checked = false;
-
-    if (id) {
-      const o = store.orders.find(x => x.id === id);
-      if (!o) return;
-      document.getElementById('modalTitle').textContent = 'Editar pedido';
-      document.getElementById('orderId').value = o.id;
-      document.getElementById('platformSelect').value = o.platform || 'ml';
-      document.getElementById('accountSelect').value = o.accountId || (store.accounts[0] && store.accounts[0].id) || 'cuenta_1';
-      document.getElementById('seller').value = o.seller || '';
-      document.getElementById('orderNumber').value = o.orderNumber || '';
-      document.getElementById('orderDate').value = o.orderDate || '';
-      draftItems = (o.items || []).map(it => ({ ...it }));
-      delBtn.style.display = 'inline-flex';
-    } else {
-      const defPlat = presetPlat || (activePlatform === 'todas' ? 'ml' : activePlatform);
-      const defAcc = presetAcc || (activeAccount === 'todas' ? ((store.accounts[0] && store.accounts[0].id) || 'cuenta_1') : activeAccount);
-      document.getElementById('modalTitle').textContent = 'Nuevo pedido';
-      document.getElementById('orderId').value = '';
-      document.getElementById('platformSelect').value = defPlat;
-      document.getElementById('accountSelect').value = defAcc;
-      document.getElementById('seller').value = presetSeller;
-      document.getElementById('orderNumber').value = '';
-      document.getElementById('orderDate').value = todayISO();
-      draftItems = [];
-      delBtn.style.display = 'none';
-    }
-    renderDraftItems();
-    document.getElementById('orderModal').classList.add('open');
-  }
-
-  function closeModal() {
-    document.getElementById('orderModal').classList.remove('open');
-  }
-
-  function addItemToDraft() {
-    const name = document.getElementById('itemName').value.trim() || `Producto ${draftItems.length + 1}`;
-    const price = parseFloat(document.getElementById('itemPrice').value);
-    const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
-    const refundDate = document.getElementById('itemRefundDate').value;
-    const reviewDone = document.getElementById('itemReviewDone').checked;
-
-    if (isNaN(price) || price <= 0) return showToast('Escribe el precio del producto');
-
-    draftItems.push({
-      id: 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
-      name,
-      price,
-      refundPct: pct,
-      reviewDone,
-      reviewDate: reviewDone ? todayISO() : '',
-      refundDate
-    });
-
-    document.getElementById('itemName').value = '';
-    document.getElementById('itemPrice').value = '';
-    document.getElementById('itemPct').value = 100;
-    document.getElementById('itemRefundDate').value = '';
-    document.getElementById('itemReviewDone').checked = false;
-    renderDraftItems();
-  }
-
-  function removeDraftItem(idx) {
-    draftItems.splice(idx, 1);
-    renderDraftItems();
-  }
-
-  function renderDraftItems() {
-    const wrap = document.getElementById('draftItemsList');
-    if (!draftItems.length) {
-      wrap.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);text-align:center;padding:6px;">Agrega 1, 2, 3 o más productos arriba</div>`;
-    } else {
-      wrap.innerHTML = draftItems.map((it, idx) => {
-        const subRef = itemRefundAmount(it);
-        return `
-          <div class="item-row">
-            <div style="flex:1;min-width:0;">
-              <b>${escapeHtml(it.name)}</b>
-              <div style="font-size:0.74rem;color:var(--muted);">
-                ${money(it.price)} · ${it.refundPct ?? 100}% (${money(subRef)}) · ${it.reviewDone ? 'Reseña hecha' : 'Pendiente'}${it.refundDate ? ` · Reemb. ${formatDate(it.refundDate)}` : ''}
-              </div>
-            </div>
-            <button type="button" class="btn-danger btn-sm" style="padding:4px 8px;" onclick="removeDraftItem(${idx})">✕</button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    const m = calcOrderMetrics({ items: draftItems });
-    document.getElementById('calcPaid').textContent = money(m.paid);
-    document.getElementById('calcPending').textContent = money(m.pendingAmount);
-    document.getElementById('calcCost').textContent = money(m.cost);
-  }
-
-  function saveOrder() {
-    const id = document.getElementById('orderId').value;
-    const targetPlat = document.getElementById('platformSelect').value;
-    const targetAcc = document.getElementById('accountSelect').value;
-    const orderNumber = document.getElementById('orderNumber').value.trim();
-    const seller = document.getElementById('seller').value.trim();
-    const orderDate = document.getElementById('orderDate').value;
-
-    const pendingName = document.getElementById('itemName').value.trim();
-    const pendingPrice = parseFloat(document.getElementById('itemPrice').value);
-    if (!draftItems.length && !isNaN(pendingPrice) && pendingPrice > 0) {
-      const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
-      const refundDate = document.getElementById('itemRefundDate').value;
-      const reviewDone = document.getElementById('itemReviewDone').checked;
-      draftItems.push({
-        id: 'it_' + Date.now(),
-        name: pendingName || 'Producto 1',
-        price: pendingPrice,
-        refundPct: pct,
-        reviewDone,
-        reviewDate: reviewDone ? todayISO() : '',
-        refundDate
-      });
-    }
-
-    if (!seller) return showToast('Escribe el nombre del vendedor');
-    if (!draftItems.length) return showToast('Agrega al menos un producto al pedido');
-
-    const payload = {
-      id: id || ('r_' + Date.now()),
-      platform: targetPlat,
-      accountId: targetAcc,
-      orderNumber,
-      seller,
-      orderDate,
-      items: draftItems.map(it => ({ ...it }))
-    };
-
-    if (id) {
-      const idx = store.orders.findIndex(o => o.id === id);
-      if (idx !== -1) store.orders[idx] = payload;
-      else store.orders.unshift(payload);
-      showToast('Pedido actualizado');
-    } else {
-      store.orders.unshift(payload);
-      openVendors.add(vendorKey(seller) + '::' + targetPlat + '::' + targetAcc);
-      showToast(`Guardado en ${getAccountName(targetAcc)}`);
-    }
-
-    saveStore();
-    closeModal();
-    render();
-  }
-
-  function deleteOrder() {
-    const id = document.getElementById('orderId').value;
-    if (!id || !confirm('¿Eliminar este pedido?')) return;
-    store.orders = store.orders.filter(o => o.id !== id);
-    saveStore();
-    closeModal();
-    render();
-    showToast('Pedido eliminado');
-  }
-
-  function toggleItemReview(orderId, itemId) {
-    const o = store.orders.find(x => x.id === orderId);
-    if (!o) return;
-    const it = (o.items || []).find(x => x.id === itemId);
-    if (!it) return;
-    it.reviewDone = !it.reviewDone;
-    if (it.reviewDone && !it.reviewDate) it.reviewDate = todayISO();
-    saveStore();
-    render();
-    showToast(it.reviewDone ? 'Reseña marcada como hecha' : 'Reseña marcada pendiente');
-  }
-
-  function toggleItemRefund(orderId, itemId) {
-    const o = store.orders.find(x => x.id === orderId);
-    if (!o) return;
-    const it = (o.items || []).find(x => x.id === itemId);
-    if (!it) return;
-    if (it.refundDate) {
-      it.refundDate = '';
-      showToast('Reembolso del producto quitado');
-    } else {
-      it.refundDate = todayISO();
-      showToast('Reembolso del producto registrado hoy');
-    }
-    saveStore();
-    render();
-  }
-
-  function downloadICSReminder(orderId) {
-    const o = store.orders.find(x => x.id === orderId);
-    if (!o) return;
-    const base = o.orderDate ? new Date(o.orderDate + 'T09:00:00') : new Date();
-    const target = new Date(base.getTime() + ALERT_DAYS * 86400000);
-    const pad = n => String(n).padStart(2, '0');
-    const stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T090000`;
-    const end = new Date(target.getTime() + 1800000);
-    const tag = `${PLATFORMS[o.platform] || o.platform} · ${getAccountName(o.accountId)}`;
-    const summary = `Reseña (${tag}) - ${o.seller}${o.orderNumber ? ' #' + o.orderNumber : ''}`;
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Resenas//ES',
-      'BEGIN:VEVENT',
-      `UID:${o.id}@rese-as`,
-      `DTSTART:${stamp(target)}`,
-      `DTEND:${stamp(end)}`,
-      `SUMMARY:${summary.replace(/[,;]/g, ' ')}`,
-      'DESCRIPTION:Recordatorio de 7 dias para hacer resena y no perder reembolso.',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ].join('\r\n');
-
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `resena-${o.orderNumber || o.id}.ics`;
-    a.click();
-    showToast('Archivo .ics listo para Calendario');
-  }
-
-  document.querySelectorAll('#platformBar .plat-btn').forEach(btn => {
-    btn.addEventListener('click', () => setPlatform(btn.dataset.plat));
-  });
-  document.getElementById('addOrderBtn').addEventListener('click', () => openFormModal());
-  document.getElementById('searchInput').addEventListener('input', render);
-
-  document.querySelectorAll('#filterChips .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      activeFilter = chip.dataset.filter;
-      render();
-    });
-  });
-
-  function scopeBadgeText(o) {
-    const plat = PLATFORMS[o.platform] || o.platform;
-    const acc = getAccountName(o.accountId);
-    if (activePlatform === 'todas' && activeAccount === 'todas') return `${plat} · ${acc}`;
-    if (activePlatform === 'todas') return plat;
-    if (activeAccount === 'todas') return acc;
-    return '';
-  }
-
-  function renderOrderCard(o, nested = false) {
-    const m = calcOrderMetrics(o);
-    const reviewBadge = m.allReviewsDone
-      ? `<span class="badge badge-ok">Reseñas (${m.reviewsDone}/${m.count})</span>`
-      : `<span class="badge badge-pending">Falta reseña (${m.reviewsDone}/${m.count})</span>`;
-
-    const refundBadge = m.refundStatus === 'completo'
-      ? `<span class="badge badge-ok">Reembolsado</span>`
-      : m.refundStatus === 'parcial'
-        ? `<span class="badge badge-sec">Parcial (${m.refundedItems}/${m.count})</span>`
-        : `<span class="badge badge-warn">Pendiente</span>`;
-
-    const alertBadge = m.overdueReviews > 0
-      ? `<span class="badge badge-pending">+${m.age}d sin reseña</span>`
-      : '';
-
-    const tag = scopeBadgeText(o);
-    const platBadge = tag ? `<span class="badge badge-plat">${escapeHtml(tag)}</span>` : '';
-
-    const itemsHtml = (o.items || []).map(it => {
-      const subRef = itemRefundAmount(it);
-      const refTag = it.refundDate
-        ? `<span class="badge badge-ok" style="margin-left:4px;">Pagado ${formatDate(it.refundDate)}</span>`
-        : `<span class="badge badge-warn" style="margin-left:4px;">Sin reembolso</span>`;
-      return `
-        <div class="item-row">
-          <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;">${escapeHtml(it.name)} ${refTag}</div>
-            <div style="font-size:0.73rem;color:var(--muted);">
-              ${money(it.price)} · ${it.refundPct ?? 100}% → ${money(subRef)}${it.reviewDate ? ` · Reseña ${formatDate(it.reviewDate)}` : ''}
-            </div>
-          </div>
-          <div class="row" style="gap:4px;">
-            <button type="button" class="btn-sm ${it.reviewDone ? 'btn-light' : 'btn-primary'}" onclick="toggleItemReview('${o.id}','${it.id}')">
-              ${it.reviewDone ? '✓ Res.' : 'Reseña'}
-            </button>
-            <button type="button" class="btn-sm ${it.refundDate ? 'btn-light' : 'btn-success'}" onclick="toggleItemRefund('${o.id}','${it.id}')">
-              ${it.refundDate ? 'Quitar' : 'Pagado'}
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const cls = nested ? 'nested-order' : 'card';
-    return `
-      <div class="${cls}">
-        <div class="row-between">
-          <div>
-            ${!nested ? `<div style="font-weight:700;font-size:1rem;">${escapeHtml(o.seller)}</div>` : ''}
-            <div style="font-size:0.8rem;color:var(--accent);font-weight:700;">
-              ${o.orderNumber ? `Pedido #${escapeHtml(o.orderNumber)}` : 'Pedido sin folio'}
-            </div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-weight:800;font-size:0.98rem;">${money(m.pendingAmount)} <span style="font-size:0.72rem;font-weight:600;color:var(--muted);">pend.</span></div>
-            <div style="font-size:0.72rem;color:var(--muted);">Caído ${money(m.refundedAmount)} / Total ${money(m.paid)}</div>
-          </div>
-        </div>
-
-        <div class="row wrap" style="gap:6px;margin-top:8px;">
-          ${platBadge}
-          ${reviewBadge}
-          ${refundBadge}
-          ${alertBadge}
-          ${m.cost > 0 ? `<span class="badge badge-sec">Costo real: ${money(m.cost)}</span>` : ''}
-        </div>
-
-        <div class="item-box">${itemsHtml}</div>
-
-        <div class="order-meta">
-          <span>Fecha: <b>${formatDate(o.orderDate)}</b></span>
-          <div class="row" style="gap:6px;">
-            <button type="button" class="btn-light btn-sm" onclick="downloadICSReminder('${o.id}')">Calendario .ics</button>
-            <button type="button" class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar / + Producto</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  function render() {
-    const baseOrders = getOrdersForView();
-
-    let pendingRefund = 0;
-    let totalRefunded = 0;
-    let totalRealCost = 0;
-    let pendingItemsReviews = 0;
-    let overdueCount = 0;
-
-    baseOrders.forEach(o => {
-      const m = calcOrderMetrics(o);
-      pendingRefund += m.pendingAmount;
-      totalRefunded += m.refundedAmount;
-      totalRealCost += m.cost;
-      pendingItemsReviews += (m.count - m.reviewsDone);
-      overdueCount += m.overdueReviews;
-    });
-
-    const banner = document.getElementById('alertBanner');
-    if (overdueCount > 0) {
-      banner.textContent = `Alerta de ${ALERT_DAYS} días: tienes ${overdueCount} producto${overdueCount === 1 ? '' : 's'} sin reseña en la vista actual.`;
-      banner.classList.add('show');
-    } else {
-      banner.classList.remove('show');
-    }
-
-    document.getElementById('statsGrid').innerHTML = `
-      <div class="stat-box">
-        <div class="stat-label">Por recuperar</div>
-        <div class="stat-value" style="color:var(--warning);">${money(pendingRefund)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Ya reembolsado</div>
-        <div class="stat-value" style="color:var(--success);">${money(totalRefunded)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Costo real total</div>
-        <div class="stat-value">${money(totalRealCost)}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Productos sin reseña</div>
-        <div class="stat-value" style="color:${pendingItemsReviews ? 'var(--danger)' : 'var(--success)'};">${pendingItemsReviews}</div>
-      </div>
-    `;
-
-    const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    const filtered = baseOrders.filter(o => {
-      const m = calcOrderMetrics(o);
-      const matchItems = (o.items || []).some(it => (it.name || '').toLowerCase().includes(q));
-      const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems
+      const
+      
