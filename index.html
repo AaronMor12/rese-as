@@ -53,10 +53,67 @@
 
     main { max-width: 680px; margin: 0 auto; padding: 14px; }
 
+    .platform-bar, .accounts-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+      align-items: center;
+    }
+    .platform-bar::-webkit-scrollbar, .accounts-scroll::-webkit-scrollbar { display: none; }
+
+    .plat-btn, .acc-chip {
+      white-space: nowrap;
+      background: #fff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .plat-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .acc-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .accounts-wrap {
+      background: #e2e8f0;
+      padding: 6px;
+      border-radius: 14px;
+      margin: 6px 0 12px;
+    }
+    .accounts-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .alert-banner {
+      display: none;
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .alert-banner.show { display: block; }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
+      margin-top: 6px;
       margin-bottom: 12px;
     }
     .stat-box {
@@ -99,10 +156,10 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger-soft); color: var(--danger); }
     .btn-light { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 7px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; border-radius: 8px; }
     .btn-block { width: 100%; }
 
-    input {
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -112,7 +169,7 @@
       color: var(--text);
       outline: none;
     }
-    input:focus { border-color: var(--accent); }
+    input:focus, select:focus { border-color: var(--accent); }
     label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 9px 0 4px; }
 
     .chips {
@@ -169,6 +226,7 @@
     .badge-warn { background: var(--warning-soft); color: var(--warning); }
     .badge-pending { background: var(--danger-soft); color: var(--danger); }
     .badge-sec { background: var(--accent-soft); color: var(--accent); }
+    .badge-plat { background: #ede9fe; color: #5b21b6; }
 
     .vendor-header {
       cursor: pointer;
@@ -296,12 +354,30 @@
 <header>
   <div>
     <h1>Control de Reseñas</h1>
-    <div class="header-sub">Vendedores, folios y reembolsos</div>
+    <div class="header-sub" id="headerScopeLabel">Todas las plataformas</div>
   </div>
   <button type="button" class="btn-primary btn-sm" id="addOrderBtn">+ Pedido</button>
 </header>
 
 <main>
+  <div class="platform-bar" id="platformBar">
+    <button type="button" class="plat-btn active" data-plat="todas">Todas</button>
+    <button type="button" class="plat-btn" data-plat="ml">Mercado Libre</button>
+    <button type="button" class="plat-btn" data-plat="tiktok">TikTok</button>
+    <button type="button" class="plat-btn" data-plat="shein">SHEIN</button>
+    <button type="button" class="plat-btn" data-plat="amazon">Amazon</button>
+  </div>
+
+  <div class="accounts-wrap">
+    <div class="accounts-scroll" id="accountsBar"></div>
+    <div class="accounts-actions">
+      <button type="button" class="btn-dark btn-sm" onclick="openAccountModal()">+ Nueva cuenta</button>
+      <button type="button" class="btn-light btn-sm" id="renameAccBtn" onclick="openAccountModal(activeAccount)">Renombrar cuenta</button>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alertBanner"></div>
+
   <div class="stats-grid" id="statsGrid"></div>
 
   <div class="view-toggle">
@@ -324,7 +400,7 @@
   <div id="ordersList"></div>
 
   <div class="card" style="margin-top:16px;">
-    <div style="font-size:0.9rem;font-weight:700;margin-bottom:4px;">Respaldo de datos</div>
+    <div style="font-size:0.9rem;font-weight:700;margin-bottom:4px;">Respaldo de datos (cuentas + multitienda)</div>
     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
       Guardado local en este iPhone. Exporta tu JSON antes de cambios grandes.
     </div>
@@ -338,6 +414,30 @@
   </div>
 </main>
 
+<!-- MODAL: NUEVA / RENOMBRAR CUENTA -->
+<div class="modal-backdrop" id="accountModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="accModalTitle">Nueva cuenta</h3>
+      <button type="button" class="btn-light btn-sm" onclick="closeAccountModal()">Cerrar</button>
+    </div>
+    <input type="hidden" id="accEditId" />
+    <label>Nombre de la cuenta (ej. ML Principal, TikTok Respaldo, SHEIN Angie)</label>
+    <input type="text" id="accNameInput" placeholder="Escribe un nombre..." />
+    <label>Plataforma principal de esta cuenta</label>
+    <select id="accPlatformSelect">
+      <option value="ml">Mercado Libre</option>
+      <option value="tiktok">TikTok</option>
+      <option value="shein">SHEIN</option>
+      <option value="amazon">Amazon</option>
+      <option value="general">General / Varias</option>
+    </select>
+    <div class="row" style="margin-top:14px;">
+      <button type="button" class="btn-primary" style="flex:1;" onclick="saveAccount()">Guardar cuenta</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: NUEVO / EDITAR PEDIDO -->
 <div class="modal-backdrop" id="orderModal">
   <div class="modal">
@@ -348,11 +448,27 @@
 
     <input type="hidden" id="orderId" />
 
+    <div class="row">
+      <div style="flex:1;">
+        <label>Plataforma</label>
+        <select id="platformSelect">
+          <option value="ml">Mercado Libre</option>
+          <option value="tiktok">TikTok</option>
+          <option value="shein">SHEIN</option>
+          <option value="amazon">Amazon</option>
+        </select>
+      </div>
+      <div style="flex:1;">
+        <label>Cuenta</label>
+        <select id="accountSelect"></select>
+      </div>
+    </div>
+
     <label>Nombre del vendedor / tienda</label>
     <input type="text" id="seller" list="sellerSuggestions" placeholder="Ej. Jessica, Tech Store..." />
     <datalist id="sellerSuggestions"></datalist>
 
-    <label>Número de pedido (ej. Mercado Libre)</label>
+    <label>Número de pedido / folio</label>
     <input type="text" id="orderNumber" placeholder="Ej. 2000001234567890" />
 
     <label>Fecha del pedido</label>
@@ -421,62 +537,198 @@
 
 <script>
   const STORAGE_KEY = 'control_resenas_v1';
-  let orders = normalizeOrders(loadOrders());
+  const PLATFORMS = {
+    ml: 'Mercado Libre',
+    tiktok: 'TikTok',
+    shein: 'SHEIN',
+    amazon: 'Amazon',
+    general: 'General'
+  };
+  const ALERT_DAYS = 7;
+
+  const DEFAULT_ACCOUNTS = [
+    { id: 'cuenta_1', name: 'Cuenta 1', platform: 'ml' },
+    { id: 'cuenta_2', name: 'Cuenta 2', platform: 'ml' },
+    { id: 'cuenta_3', name: 'Cuenta 3', platform: 'ml' }
+  ];
+
+  let store = loadStore();
+  let activePlatform = 'todas';
+  let activeAccount = 'todas';
   let activeFilter = 'todos';
   let groupMode = 'vendor';
   let openVendors = new Set();
   let draftItems = [];
 
-  function loadOrders() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+  function emptyStore() {
+    return {
+      accounts: DEFAULT_ACCOUNTS.map(a => ({ ...a })),
+      orders: []
+    };
   }
 
-  function normalizeOrders(list) {
-    return list.map(o => {
-      const legacyRefundDate = o.refundDate || '';
-      if (Array.isArray(o.items)) {
-        return {
-          id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
-          orderNumber: o.orderNumber || '',
-          seller: o.seller || 'Sin vendedor',
-          orderDate: o.orderDate || '',
-          items: o.items.map(it => ({
-            id: it.id || 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
-            name: it.name || 'Producto',
-            price: Number(it.price) || 0,
-            refundPct: it.refundPct ?? 100,
-            reviewDone: Boolean(it.reviewDone),
-            reviewDate: it.reviewDate || '',
-            refundDate: it.refundDate || legacyRefundDate || ''
-          }))
-        };
-      }
-      return {
-        id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        orderNumber: o.orderNumber || '',
-        seller: o.seller || 'Sin vendedor',
-        orderDate: o.orderDate || '',
-        items: [{
-          id: 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+  function normalizeOrderItems(items, legacyRefundDate = '') {
+    return (Array.isArray(items) ? items : []).map(it => ({
+      id: it.id || 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+      name: it.name || 'Producto',
+      price: Number(it.price) || 0,
+      refundPct: it.refundPct ?? 100,
+      reviewDone: Boolean(it.reviewDone),
+      reviewDate: it.reviewDate || '',
+      refundDate: it.refundDate || legacyRefundDate || ''
+    }));
+  }
+
+  function convertLegacyOrder(o, platform, accountId) {
+    const legacyRefundDate = o.refundDate || '';
+    const items = Array.isArray(o.items)
+      ? normalizeOrderItems(o.items, legacyRefundDate)
+      : normalizeOrderItems([{
+          id: o.id ? o.id + '_it' : undefined,
           name: o.product || 'Producto',
           price: Number(o.price) || 0,
           refundPct: o.refundPct ?? 100,
           reviewDone: Boolean(o.reviewDone),
           reviewDate: o.reviewDate || '',
           refundDate: legacyRefundDate
-        }]
-      };
-    });
+        }]);
+    return {
+      id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
+      platform: PLATFORMS[o.platform] ? o.platform : platform,
+      accountId: o.accountId || o.account || accountId || 'cuenta_1',
+      orderNumber: o.orderNumber || '',
+      seller: o.seller || 'Sin vendedor',
+      orderDate: o.orderDate || '',
+      items
+    };
   }
 
-  function saveOrders() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return emptyStore();
+      const parsed = JSON.parse(raw);
+
+      if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.orders)) {
+        const accounts = parsed.accounts.length ? parsed.accounts : DEFAULT_ACCOUNTS.map(a => ({ ...a }));
+        const fallbackAcc = accounts[0].id;
+        return {
+          accounts,
+          orders: parsed.orders.map(o => convertLegacyOrder(o, 'ml', fallbackAcc))
+        };
+      }
+
+      const s = emptyStore();
+      if (Array.isArray(parsed)) {
+        s.orders = parsed.map(o => convertLegacyOrder(o, 'ml', 'cuenta_1'));
+        return s;
+      }
+
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.cuenta_1 || parsed.cuenta_2 || parsed.cuenta_3) {
+          ['cuenta_1', 'cuenta_2', 'cuenta_3'].forEach(acc => {
+            (parsed[acc] || []).forEach(o => s.orders.push(convertLegacyOrder(o, 'ml', acc)));
+          });
+          return s;
+        }
+        if (parsed.ml && typeof parsed.ml === 'object') {
+          ['cuenta_1', 'cuenta_2', 'cuenta_3'].forEach(acc => {
+            (parsed.ml[acc] || []).forEach(o => s.orders.push(convertLegacyOrder(o, 'ml', acc)));
+          });
+        }
+        ['tiktok', 'shein', 'amazon'].forEach(plat => {
+          (parsed[plat] || []).forEach(o => s.orders.push(convertLegacyOrder(o, plat, 'cuenta_1')));
+        });
+      }
+      return s;
+    } catch {
+      return emptyStore();
+    }
+  }
+
+  function saveStore() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  }
+
+  function getAccountName(accountId) {
+    const found = store.accounts.find(a => a.id === accountId);
+    return found ? found.name : 'Cuenta 1';
+  }
+
+  function renderAccountSelectors() {
+    const bar = document.getElementById('accountsBar');
+    bar.innerHTML = [
+      `<button type="button" class="acc-chip ${activeAccount === 'todas' ? 'active' : ''}" data-acc="todas">Todas las cuentas</button>`,
+      ...store.accounts.map(a =>
+        `<button type="button" class="acc-chip ${activeAccount === a.id ? 'active' : ''}" data-acc="${escapeAttr(a.id)}">${escapeHtml(a.name)}</button>`
+      )
+    ].join('');
+
+    bar.querySelectorAll('.acc-chip').forEach(btn => {
+      btn.addEventListener('click', () => setAccount(btn.dataset.acc));
+    });
+
+    const modalSel = document.getElementById('accountSelect');
+    modalSel.innerHTML = store.accounts
+      .map(a => `<option value="${escapeAttr(a.id)}">${escapeHtml(a.name)}</option>`)
+      .join('');
+
+    document.getElementById('renameAccBtn').disabled = activeAccount === 'todas';
+  }
+
+  function openAccountModal(editId = null) {
+    const isEdit = Boolean(editId) && editId !== 'todas';
+    document.getElementById('accModalTitle').textContent = isEdit ? 'Renombrar cuenta' : 'Nueva cuenta';
+    if (isEdit) {
+      const acc = store.accounts.find(a => a.id === editId);
+      if (!acc) return;
+      document.getElementById('accEditId').value = acc.id;
+      document.getElementById('accNameInput').value = acc.name;
+      document.getElementById('accPlatformSelect').value = acc.platform || 'ml';
+    } else {
+      document.getElementById('accEditId').value = '';
+      document.getElementById('accNameInput').value = '';
+      document.getElementById('accPlatformSelect').value = activePlatform === 'todas' ? 'ml' : activePlatform;
+    }
+    document.getElementById('accountModal').classList.add('open');
+  }
+
+  function closeAccountModal() {
+    document.getElementById('accountModal').classList.remove('open');
+  }
+
+  function saveAccount() {
+    const editId = document.getElementById('accEditId').value;
+    const name = document.getElementById('accNameInput').value.trim();
+    const platform = document.getElementById('accPlatformSelect').value;
+    if (!name) return showToast('Escribe un nombre para la cuenta');
+
+    if (editId) {
+      const acc = store.accounts.find(a => a.id === editId);
+      if (acc) {
+        acc.name = name;
+        acc.platform = platform;
+      }
+      showToast('Cuenta renombrada');
+    } else {
+      const id = 'acc_' + Date.now();
+      store.accounts.push({ id, name, platform });
+      activeAccount = id;
+      showToast('Cuenta agregada');
+    }
+    saveStore();
+    closeAccountModal();
+    renderAccountSelectors();
+    updateHeaderLabel();
+    render();
+  }
+
+  function getOrdersForView() {
+    return store.orders.filter(o => {
+      if (activePlatform !== 'todas' && o.platform !== activePlatform) return false;
+      if (activeAccount !== 'todas' && o.accountId !== activeAccount) return false;
+      return true;
+    });
   }
 
   function vendorKey(name) {
@@ -494,6 +746,15 @@
     return new Date(d.getTime() - off).toISOString().slice(0, 10);
   }
 
+  function daysSince(iso) {
+    if (!iso) return 0;
+    const [y, m, d] = iso.split('-').map(Number);
+    const start = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.floor((today - start) / 86400000);
+  }
+
   function money(n) {
     return '$' + (Number(n) || 0).toFixed(2);
   }
@@ -509,6 +770,28 @@
     t.textContent = msg;
     t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function updateHeaderLabel() {
+    const platTxt = activePlatform === 'todas' ? 'Todas las plataformas' : (PLATFORMS[activePlatform] || activePlatform);
+    const accTxt = activeAccount === 'todas' ? 'Todas las cuentas' : getAccountName(activeAccount);
+    document.getElementById('headerScopeLabel').textContent = `${platTxt} · ${accTxt}`;
+  }
+
+  function setPlatform(plat) {
+    activePlatform = plat;
+    document.querySelectorAll('#platformBar .plat-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.plat === plat);
+    });
+    updateHeaderLabel();
+    render();
+  }
+
+  function setAccount(acc) {
+    activeAccount = acc;
+    renderAccountSelectors();
+    updateHeaderLabel();
+    render();
   }
 
   function setGroupMode(mode) {
@@ -538,6 +821,8 @@
     let pendingAmount = 0;
     let reviewsDone = 0;
     let refundedItems = 0;
+    let overdueReviews = 0;
+    const age = daysSince(o.orderDate);
 
     items.forEach(it => {
       const p = Math.max(0, Number(it.price) || 0);
@@ -551,6 +836,7 @@
         pendingAmount += ref;
       }
       if (it.reviewDone) reviewsDone++;
+      else if (o.orderDate && age >= ALERT_DAYS) overdueReviews++;
     });
 
     const count = items.length;
@@ -563,6 +849,8 @@
       count,
       reviewsDone,
       refundedItems,
+      overdueReviews,
+      age,
       allReviewsDone: count > 0 && reviewsDone === count,
       refundStatus: count === 0 || refundedItems === 0
         ? 'pendiente'
@@ -572,7 +860,7 @@
 
   function refreshSellerSuggestions() {
     const seen = new Map();
-    orders.forEach(o => {
+    getOrdersForView().forEach(o => {
       const k = vendorKey(o.seller);
       if (!seen.has(k)) seen.set(k, o.seller || 'Sin vendedor');
     });
@@ -580,7 +868,8 @@
       Array.from(seen.values()).map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
   }
 
-  function openFormModal(id = null, presetSeller = '') {
+  function openFormModal(id = null, presetSeller = '', presetPlat = '', presetAcc = '') {
+    renderAccountSelectors();
     refreshSellerSuggestions();
     const delBtn = document.getElementById('deleteBtn');
     document.getElementById('itemName').value = '';
@@ -590,18 +879,24 @@
     document.getElementById('itemReviewDone').checked = false;
 
     if (id) {
-      const o = orders.find(x => x.id === id);
+      const o = store.orders.find(x => x.id === id);
       if (!o) return;
       document.getElementById('modalTitle').textContent = 'Editar pedido';
       document.getElementById('orderId').value = o.id;
+      document.getElementById('platformSelect').value = o.platform || 'ml';
+      document.getElementById('accountSelect').value = o.accountId || (store.accounts[0] && store.accounts[0].id) || 'cuenta_1';
       document.getElementById('seller').value = o.seller || '';
       document.getElementById('orderNumber').value = o.orderNumber || '';
       document.getElementById('orderDate').value = o.orderDate || '';
       draftItems = (o.items || []).map(it => ({ ...it }));
       delBtn.style.display = 'inline-flex';
     } else {
+      const defPlat = presetPlat || (activePlatform === 'todas' ? 'ml' : activePlatform);
+      const defAcc = presetAcc || (activeAccount === 'todas' ? ((store.accounts[0] && store.accounts[0].id) || 'cuenta_1') : activeAccount);
       document.getElementById('modalTitle').textContent = 'Nuevo pedido';
       document.getElementById('orderId').value = '';
+      document.getElementById('platformSelect').value = defPlat;
+      document.getElementById('accountSelect').value = defAcc;
       document.getElementById('seller').value = presetSeller;
       document.getElementById('orderNumber').value = '';
       document.getElementById('orderDate').value = todayISO();
@@ -677,6 +972,8 @@
 
   function saveOrder() {
     const id = document.getElementById('orderId').value;
+    const targetPlat = document.getElementById('platformSelect').value;
+    const targetAcc = document.getElementById('accountSelect').value;
     const orderNumber = document.getElementById('orderNumber').value.trim();
     const seller = document.getElementById('seller').value.trim();
     const orderDate = document.getElementById('orderDate').value;
@@ -701,19 +998,28 @@
     if (!seller) return showToast('Escribe el nombre del vendedor');
     if (!draftItems.length) return showToast('Agrega al menos un producto al pedido');
 
-    const payload = { orderNumber, seller, orderDate, items: draftItems.map(it => ({ ...it })) };
+    const payload = {
+      id: id || ('r_' + Date.now()),
+      platform: targetPlat,
+      accountId: targetAcc,
+      orderNumber,
+      seller,
+      orderDate,
+      items: draftItems.map(it => ({ ...it }))
+    };
 
     if (id) {
-      const o = orders.find(x => x.id === id);
-      if (o) Object.assign(o, payload);
+      const idx = store.orders.findIndex(o => o.id === id);
+      if (idx !== -1) store.orders[idx] = payload;
+      else store.orders.unshift(payload);
       showToast('Pedido actualizado');
     } else {
-      orders.unshift({ id: 'r_' + Date.now(), ...payload });
-      openVendors.add(vendorKey(seller));
-      showToast('Pedido guardado');
+      store.orders.unshift(payload);
+      openVendors.add(vendorKey(seller) + '::' + targetPlat + '::' + targetAcc);
+      showToast(`Guardado en ${getAccountName(targetAcc)}`);
     }
 
-    saveOrders();
+    saveStore();
     closeModal();
     render();
   }
@@ -721,27 +1027,27 @@
   function deleteOrder() {
     const id = document.getElementById('orderId').value;
     if (!id || !confirm('¿Eliminar este pedido?')) return;
-    orders = orders.filter(x => x.id !== id);
-    saveOrders();
+    store.orders = store.orders.filter(o => o.id !== id);
+    saveStore();
     closeModal();
     render();
     showToast('Pedido eliminado');
   }
 
   function toggleItemReview(orderId, itemId) {
-    const o = orders.find(x => x.id === orderId);
+    const o = store.orders.find(x => x.id === orderId);
     if (!o) return;
     const it = (o.items || []).find(x => x.id === itemId);
     if (!it) return;
     it.reviewDone = !it.reviewDone;
     if (it.reviewDone && !it.reviewDate) it.reviewDate = todayISO();
-    saveOrders();
+    saveStore();
     render();
     showToast(it.reviewDone ? 'Reseña marcada como hecha' : 'Reseña marcada pendiente');
   }
 
   function toggleItemRefund(orderId, itemId) {
-    const o = orders.find(x => x.id === orderId);
+    const o = store.orders.find(x => x.id === orderId);
     if (!o) return;
     const it = (o.items || []).find(x => x.id === itemId);
     if (!it) return;
@@ -752,10 +1058,45 @@
       it.refundDate = todayISO();
       showToast('Reembolso del producto registrado hoy');
     }
-    saveOrders();
+    saveStore();
     render();
   }
 
+  function downloadICSReminder(orderId) {
+    const o = store.orders.find(x => x.id === orderId);
+    if (!o) return;
+    const base = o.orderDate ? new Date(o.orderDate + 'T09:00:00') : new Date();
+    const target = new Date(base.getTime() + ALERT_DAYS * 86400000);
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T090000`;
+    const end = new Date(target.getTime() + 1800000);
+    const tag = `${PLATFORMS[o.platform] || o.platform} · ${getAccountName(o.accountId)}`;
+    const summary = `Reseña (${tag}) - ${o.seller}${o.orderNumber ? ' #' + o.orderNumber : ''}`;
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Resenas//ES',
+      'BEGIN:VEVENT',
+      `UID:${o.id}@rese-as`,
+      `DTSTART:${stamp(target)}`,
+      `DTEND:${stamp(end)}`,
+      `SUMMARY:${summary.replace(/[,;]/g, ' ')}`,
+      'DESCRIPTION:Recordatorio de 7 dias para hacer resena y no perder reembolso.',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `resena-${o.orderNumber || o.id}.ics`;
+    a.click();
+    showToast('Archivo .ics listo para Calendario');
+  }
+
+  document.querySelectorAll('#platformBar .plat-btn').forEach(btn => {
+    btn.addEventListener('click', () => setPlatform(btn.dataset.plat));
+  });
   document.getElementById('addOrderBtn').addEventListener('click', () => openFormModal());
   document.getElementById('searchInput').addEventListener('input', render);
 
@@ -768,6 +1109,15 @@
     });
   });
 
+  function scopeBadgeText(o) {
+    const plat = PLATFORMS[o.platform] || o.platform;
+    const acc = getAccountName(o.accountId);
+    if (activePlatform === 'todas' && activeAccount === 'todas') return `${plat} · ${acc}`;
+    if (activePlatform === 'todas') return plat;
+    if (activeAccount === 'todas') return acc;
+    return '';
+  }
+
   function renderOrderCard(o, nested = false) {
     const m = calcOrderMetrics(o);
     const reviewBadge = m.allReviewsDone
@@ -779,6 +1129,13 @@
       : m.refundStatus === 'parcial'
         ? `<span class="badge badge-sec">Parcial (${m.refundedItems}/${m.count})</span>`
         : `<span class="badge badge-warn">Pendiente</span>`;
+
+    const alertBadge = m.overdueReviews > 0
+      ? `<span class="badge badge-pending">+${m.age}d sin reseña</span>`
+      : '';
+
+    const tag = scopeBadgeText(o);
+    const platBadge = tag ? `<span class="badge badge-plat">${escapeHtml(tag)}</span>` : '';
 
     const itemsHtml = (o.items || []).map(it => {
       const subRef = itemRefundAmount(it);
@@ -822,8 +1179,10 @@
         </div>
 
         <div class="row wrap" style="gap:6px;margin-top:8px;">
+          ${platBadge}
           ${reviewBadge}
           ${refundBadge}
+          ${alertBadge}
           ${m.cost > 0 ? `<span class="badge badge-sec">Costo real: ${money(m.cost)}</span>` : ''}
         </div>
 
@@ -831,25 +1190,40 @@
 
         <div class="order-meta">
           <span>Fecha: <b>${formatDate(o.orderDate)}</b></span>
-          <button type="button" class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar / + Producto</button>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn-light btn-sm" onclick="downloadICSReminder('${o.id}')">Calendario .ics</button>
+            <button type="button" class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar / + Producto</button>
+          </div>
         </div>
       </div>
     `;
   }
 
   function render() {
+    const baseOrders = getOrdersForView();
+
     let pendingRefund = 0;
     let totalRefunded = 0;
     let totalRealCost = 0;
     let pendingItemsReviews = 0;
+    let overdueCount = 0;
 
-    orders.forEach(o => {
+    baseOrders.forEach(o => {
       const m = calcOrderMetrics(o);
       pendingRefund += m.pendingAmount;
       totalRefunded += m.refundedAmount;
       totalRealCost += m.cost;
       pendingItemsReviews += (m.count - m.reviewsDone);
+      overdueCount += m.overdueReviews;
     });
+
+    const banner = document.getElementById('alertBanner');
+    if (overdueCount > 0) {
+      banner.textContent = `Alerta de ${ALERT_DAYS} días: tienes ${overdueCount} producto${overdueCount === 1 ? '' : 's'} sin reseña en la vista actual.`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
 
     document.getElementById('statsGrid').innerHTML = `
       <div class="stat-box">
@@ -871,7 +1245,7 @@
     `;
 
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    const filtered = orders.filter(o => {
+    const filtered = baseOrders.filter(o => {
       const m = calcOrderMetrics(o);
       const matchItems = (o.items || []).some(it => (it.name || '').toLowerCase().includes(q));
       const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems;
@@ -896,9 +1270,10 @@
 
     const groups = new Map();
     filtered.forEach(o => {
-      const k = vendorKey(o.seller);
+      const scope = `${activePlatform === 'todas' ? o.platform : ''}::${activeAccount === 'todas' ? o.accountId : ''}`;
+      const k = vendorKey(o.seller) + '::' + scope;
       if (!groups.has(k)) {
-        groups.set(k, { key: k, name: o.seller || 'Sin vendedor', orders: [] });
+        groups.set(k, { key: k, name: o.seller || 'Sin vendedor', platform: o.platform, accountId: o.accountId, orders: [] });
       }
       groups.get(k).orders.push(o);
     });
@@ -918,12 +1293,14 @@
       });
 
       const isOpen = autoOpen || openVendors.has(g.key);
+      const tag = scopeBadgeText(g);
       return `
         <div class="card vendor-card ${isOpen ? 'open' : ''}">
           <div class="vendor-header" onclick="toggleVendorAccordion('${escapeAttr(g.key)}')">
             <div style="flex:1;min-width:0;">
               <div style="font-weight:800;font-size:1.03rem;">${escapeHtml(g.name)}</div>
               <div class="row wrap" style="gap:6px;margin-top:4px;">
+                ${tag ? `<span class="badge badge-plat">${escapeHtml(tag)}</span>` : ''}
                 <span class="badge badge-sec">${g.orders.length} pedido${g.orders.length === 1 ? '' : 's'}</span>
                 ${missingReviews > 0
                   ? `<span class="badge badge-pending">${missingReviews} sin reseña</span>`
@@ -939,7 +1316,7 @@
 
           <div class="vendor-body">
             ${g.orders.map(o => renderOrderCard(o, true)).join('')}
-            <button type="button" class="btn-light btn-sm btn-block" style="margin-top:8px;" onclick="openFormModal(null, '${escapeAttr(g.name)}')">
+            <button type="button" class="btn-light btn-sm btn-block" style="margin-top:8px;" onclick="openFormModal(null, '${escapeAttr(g.name)}', '${g.platform}', '${g.accountId}')">
               + Nuevo pedido para ${escapeHtml(g.name)}
             </button>
           </div>
@@ -949,10 +1326,10 @@
   }
 
   function exportBackup() {
-    const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `respaldo-resenas-${todayISO()}.json`;
+    a.download = `respaldo-resenas-cuentas-${todayISO()}.json`;
     a.click();
     showToast('Respaldo descargado');
   }
@@ -964,9 +1341,11 @@
     reader.onload = () => {
       try {
         const data = JSON.parse(reader.result);
-        if (!Array.isArray(data)) return showToast('Archivo no válido');
-        orders = normalizeOrders(data);
-        saveOrders();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        store = loadStore();
+        activeAccount = 'todas';
+        renderAccountSelectors();
+        updateHeaderLabel();
         render();
         showToast('Respaldo restaurado');
       } catch {
@@ -985,6 +1364,8 @@
     return String(str).replace(/'/g, "\\'");
   }
 
+  renderAccountSelectors();
+  updateHeaderLabel();
   render();
 </script>
 </body>
