@@ -344,3 +344,648 @@
     <div class="modal-header">
       <h3 class="modal-title" id="modalTitle">Nuevo pedido</h3>
       <button type="button" class="btn-light btn-sm" onclick="closeModal()">Cerrar</button>
+    </div>
+
+    <input type="hidden" id="orderId" />
+
+    <label>Nombre del vendedor / tienda</label>
+    <input type="text" id="seller" list="sellerSuggestions" placeholder="Ej. Jessica, Tech Store..." />
+    <datalist id="sellerSuggestions"></datalist>
+
+    <label>Número de pedido (ej. Mercado Libre)</label>
+    <input type="text" id="orderNumber" placeholder="Ej. 2000001234567890" />
+
+    <label>Fecha del pedido</label>
+    <input type="date" id="orderDate" />
+
+    <div class="section-tag">Agregar producto al pedido (1, 2, 3 o más)</div>
+    <div class="item-box">
+      <label style="margin-top:0;">Nombre del producto</label>
+      <input type="text" id="itemName" placeholder="Ej. Audífonos, cable USB-C, soporte..." />
+
+      <div class="row">
+        <div style="flex:1;">
+          <label>Precio ($)</label>
+          <input type="number" id="itemPrice" min="0" step="0.01" placeholder="0.00" />
+        </div>
+        <div style="flex:1;">
+          <label>% Reembolso</label>
+          <input type="number" id="itemPct" min="0" max="100" step="1" value="100" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1;">
+          <label>Fecha reembolso producto (opcional)</label>
+          <input type="date" id="itemRefundDate" />
+        </div>
+      </div>
+
+      <div class="row wrap" style="margin-top:8px;">
+        <button type="button" class="btn-light btn-sm" onclick="document.getElementById('itemPct').value=100">100%</button>
+        <button type="button" class="btn-light btn-sm" onclick="document.getElementById('itemPct').value=80">80%</button>
+        <label class="switch-mini" style="margin:0 4px;">
+          <input type="checkbox" id="itemReviewDone" />
+          Reseña hecha
+        </label>
+        <button type="button" class="btn-dark btn-sm" style="margin-left:auto;" onclick="addItemToDraft()">+ Agregar</button>
+      </div>
+    </div>
+
+    <div class="section-tag">Productos en este pedido</div>
+    <div id="draftItemsList" class="item-box"></div>
+
+    <div class="money-box">
+      <div>
+        <div class="money-label">Total pedido</div>
+        <div class="money-val" id="calcPaid">$0.00</div>
+      </div>
+      <div>
+        <div class="money-label">Por caer</div>
+        <div class="money-val" style="color:var(--warning);" id="calcPending">$0.00</div>
+      </div>
+      <div>
+        <div class="money-label">Costo real</div>
+        <div class="money-val" style="color:var(--accent);" id="calcCost">$0.00</div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <button type="button" class="btn-primary" style="flex:1;" onclick="saveOrder()">Guardar pedido</button>
+      <button type="button" class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteOrder()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'control_resenas_v1';
+  let orders = normalizeOrders(loadOrders());
+  let activeFilter = 'todos';
+  let groupMode = 'vendor';
+  let openVendors = new Set();
+  let draftItems = [];
+
+  function loadOrders() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function normalizeOrders(list) {
+    return list.map(o => {
+      const legacyRefundDate = o.refundDate || '';
+      if (Array.isArray(o.items)) {
+        return {
+          id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          orderNumber: o.orderNumber || '',
+          seller: o.seller || 'Sin vendedor',
+          orderDate: o.orderDate || '',
+          items: o.items.map(it => ({
+            id: it.id || 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+            name: it.name || 'Producto',
+            price: Number(it.price) || 0,
+            refundPct: it.refundPct ?? 100,
+            reviewDone: Boolean(it.reviewDone),
+            reviewDate: it.reviewDate || '',
+            refundDate: it.refundDate || legacyRefundDate || ''
+          }))
+        };
+      }
+      return {
+        id: o.id || 'r_' + Date.now() + Math.random().toString(36).slice(2, 5),
+        orderNumber: o.orderNumber || '',
+        seller: o.seller || 'Sin vendedor',
+        orderDate: o.orderDate || '',
+        items: [{
+          id: 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          name: o.product || 'Producto',
+          price: Number(o.price) || 0,
+          refundPct: o.refundPct ?? 100,
+          reviewDone: Boolean(o.reviewDone),
+          reviewDate: o.reviewDate || '',
+          refundDate: legacyRefundDate
+        }]
+      };
+    });
+  }
+
+  function saveOrders() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  }
+
+  function vendorKey(name) {
+    return String(name || 'Sin vendedor')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  function todayISO() {
+    const d = new Date();
+    const off = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - off).toISOString().slice(0, 10);
+  }
+
+  function money(n) {
+    return '$' + (Number(n) || 0).toFixed(2);
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function setGroupMode(mode) {
+    groupMode = mode;
+    document.getElementById('viewVendorBtn').classList.toggle('active', mode === 'vendor');
+    document.getElementById('viewOrderBtn').classList.toggle('active', mode === 'order');
+    render();
+  }
+
+  function toggleVendorAccordion(key) {
+    if (openVendors.has(key)) openVendors.delete(key);
+    else openVendors.add(key);
+    render();
+  }
+
+  function itemRefundAmount(it) {
+    const p = Math.max(0, Number(it.price) || 0);
+    const pct = Math.min(100, Math.max(0, Number(it.refundPct ?? 100)));
+    return p * (pct / 100);
+  }
+
+  function calcOrderMetrics(o) {
+    const items = Array.isArray(o.items) ? o.items : [];
+    let paid = 0;
+    let refundTotal = 0;
+    let refundedAmount = 0;
+    let pendingAmount = 0;
+    let reviewsDone = 0;
+    let refundedItems = 0;
+
+    items.forEach(it => {
+      const p = Math.max(0, Number(it.price) || 0);
+      const ref = itemRefundAmount(it);
+      paid += p;
+      refundTotal += ref;
+      if (it.refundDate) {
+        refundedAmount += ref;
+        refundedItems++;
+      } else {
+        pendingAmount += ref;
+      }
+      if (it.reviewDone) reviewsDone++;
+    });
+
+    const count = items.length;
+    return {
+      paid,
+      refundTotal,
+      refundedAmount,
+      pendingAmount,
+      cost: Math.max(0, paid - refundTotal),
+      count,
+      reviewsDone,
+      refundedItems,
+      allReviewsDone: count > 0 && reviewsDone === count,
+      refundStatus: count === 0 || refundedItems === 0
+        ? 'pendiente'
+        : refundedItems === count ? 'completo' : 'parcial'
+    };
+  }
+
+  function refreshSellerSuggestions() {
+    const seen = new Map();
+    orders.forEach(o => {
+      const k = vendorKey(o.seller);
+      if (!seen.has(k)) seen.set(k, o.seller || 'Sin vendedor');
+    });
+    document.getElementById('sellerSuggestions').innerHTML =
+      Array.from(seen.values()).map(v => `<option value="${escapeAttr(v)}"></option>`).join('');
+  }
+
+  function openFormModal(id = null, presetSeller = '') {
+    refreshSellerSuggestions();
+    const delBtn = document.getElementById('deleteBtn');
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemPrice').value = '';
+    document.getElementById('itemPct').value = 100;
+    document.getElementById('itemRefundDate').value = '';
+    document.getElementById('itemReviewDone').checked = false;
+
+    if (id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById('modalTitle').textContent = 'Editar pedido';
+      document.getElementById('orderId').value = o.id;
+      document.getElementById('seller').value = o.seller || '';
+      document.getElementById('orderNumber').value = o.orderNumber || '';
+      document.getElementById('orderDate').value = o.orderDate || '';
+      draftItems = (o.items || []).map(it => ({ ...it }));
+      delBtn.style.display = 'inline-flex';
+    } else {
+      document.getElementById('modalTitle').textContent = 'Nuevo pedido';
+      document.getElementById('orderId').value = '';
+      document.getElementById('seller').value = presetSeller;
+      document.getElementById('orderNumber').value = '';
+      document.getElementById('orderDate').value = todayISO();
+      draftItems = [];
+      delBtn.style.display = 'none';
+    }
+    renderDraftItems();
+    document.getElementById('orderModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('orderModal').classList.remove('open');
+  }
+
+  function addItemToDraft() {
+    const name = document.getElementById('itemName').value.trim() || `Producto ${draftItems.length + 1}`;
+    const price = parseFloat(document.getElementById('itemPrice').value);
+    const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
+    const refundDate = document.getElementById('itemRefundDate').value;
+    const reviewDone = document.getElementById('itemReviewDone').checked;
+
+    if (isNaN(price) || price <= 0) return showToast('Escribe el precio del producto');
+
+    draftItems.push({
+      id: 'it_' + Date.now() + Math.random().toString(36).slice(2, 5),
+      name,
+      price,
+      refundPct: pct,
+      reviewDone,
+      reviewDate: reviewDone ? todayISO() : '',
+      refundDate
+    });
+
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemPrice').value = '';
+    document.getElementById('itemPct').value = 100;
+    document.getElementById('itemRefundDate').value = '';
+    document.getElementById('itemReviewDone').checked = false;
+    renderDraftItems();
+  }
+
+  function removeDraftItem(idx) {
+    draftItems.splice(idx, 1);
+    renderDraftItems();
+  }
+
+  function renderDraftItems() {
+    const wrap = document.getElementById('draftItemsList');
+    if (!draftItems.length) {
+      wrap.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);text-align:center;padding:6px;">Agrega 1, 2, 3 o más productos arriba</div>`;
+    } else {
+      wrap.innerHTML = draftItems.map((it, idx) => {
+        const subRef = itemRefundAmount(it);
+        return `
+          <div class="item-row">
+            <div style="flex:1;min-width:0;">
+              <b>${escapeHtml(it.name)}</b>
+              <div style="font-size:0.74rem;color:var(--muted);">
+                ${money(it.price)} · ${it.refundPct ?? 100}% (${money(subRef)}) · ${it.reviewDone ? 'Reseña hecha' : 'Pendiente'}${it.refundDate ? ` · Reemb. ${formatDate(it.refundDate)}` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn-danger btn-sm" style="padding:4px 8px;" onclick="removeDraftItem(${idx})">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const m = calcOrderMetrics({ items: draftItems });
+    document.getElementById('calcPaid').textContent = money(m.paid);
+    document.getElementById('calcPending').textContent = money(m.pendingAmount);
+    document.getElementById('calcCost').textContent = money(m.cost);
+  }
+
+  function saveOrder() {
+    const id = document.getElementById('orderId').value;
+    const orderNumber = document.getElementById('orderNumber').value.trim();
+    const seller = document.getElementById('seller').value.trim();
+    const orderDate = document.getElementById('orderDate').value;
+
+    const pendingName = document.getElementById('itemName').value.trim();
+    const pendingPrice = parseFloat(document.getElementById('itemPrice').value);
+    if (!draftItems.length && !isNaN(pendingPrice) && pendingPrice > 0) {
+      const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('itemPct').value) || 0));
+      const refundDate = document.getElementById('itemRefundDate').value;
+      const reviewDone = document.getElementById('itemReviewDone').checked;
+      draftItems.push({
+        id: 'it_' + Date.now(),
+        name: pendingName || 'Producto 1',
+        price: pendingPrice,
+        refundPct: pct,
+        reviewDone,
+        reviewDate: reviewDone ? todayISO() : '',
+        refundDate
+      });
+    }
+
+    if (!seller) return showToast('Escribe el nombre del vendedor');
+    if (!draftItems.length) return showToast('Agrega al menos un producto al pedido');
+
+    const payload = { orderNumber, seller, orderDate, items: draftItems.map(it => ({ ...it })) };
+
+    if (id) {
+      const o = orders.find(x => x.id === id);
+      if (o) Object.assign(o, payload);
+      showToast('Pedido actualizado');
+    } else {
+      orders.unshift({ id: 'r_' + Date.now(), ...payload });
+      openVendors.add(vendorKey(seller));
+      showToast('Pedido guardado');
+    }
+
+    saveOrders();
+    closeModal();
+    render();
+  }
+
+  function deleteOrder() {
+    const id = document.getElementById('orderId').value;
+    if (!id || !confirm('¿Eliminar este pedido?')) return;
+    orders = orders.filter(x => x.id !== id);
+    saveOrders();
+    closeModal();
+    render();
+    showToast('Pedido eliminado');
+  }
+
+  function toggleItemReview(orderId, itemId) {
+    const o = orders.find(x => x.id === orderId);
+    if (!o) return;
+    const it = (o.items || []).find(x => x.id === itemId);
+    if (!it) return;
+    it.reviewDone = !it.reviewDone;
+    if (it.reviewDone && !it.reviewDate) it.reviewDate = todayISO();
+    saveOrders();
+    render();
+    showToast(it.reviewDone ? 'Reseña marcada como hecha' : 'Reseña marcada pendiente');
+  }
+
+  function toggleItemRefund(orderId, itemId) {
+    const o = orders.find(x => x.id === orderId);
+    if (!o) return;
+    const it = (o.items || []).find(x => x.id === itemId);
+    if (!it) return;
+    if (it.refundDate) {
+      it.refundDate = '';
+      showToast('Reembolso del producto quitado');
+    } else {
+      it.refundDate = todayISO();
+      showToast('Reembolso del producto registrado hoy');
+    }
+    saveOrders();
+    render();
+  }
+
+  document.getElementById('addOrderBtn').addEventListener('click', () => openFormModal());
+  document.getElementById('searchInput').addEventListener('input', render);
+
+  document.querySelectorAll('#filterChips .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = chip.dataset.filter;
+      render();
+    });
+  });
+
+  function renderOrderCard(o, nested = false) {
+    const m = calcOrderMetrics(o);
+    const reviewBadge = m.allReviewsDone
+      ? `<span class="badge badge-ok">Reseñas (${m.reviewsDone}/${m.count})</span>`
+      : `<span class="badge badge-pending">Falta reseña (${m.reviewsDone}/${m.count})</span>`;
+
+    const refundBadge = m.refundStatus === 'completo'
+      ? `<span class="badge badge-ok">Reembolsado</span>`
+      : m.refundStatus === 'parcial'
+        ? `<span class="badge badge-sec">Parcial (${m.refundedItems}/${m.count})</span>`
+        : `<span class="badge badge-warn">Pendiente</span>`;
+
+    const itemsHtml = (o.items || []).map(it => {
+      const subRef = itemRefundAmount(it);
+      const refTag = it.refundDate
+        ? `<span class="badge badge-ok" style="margin-left:4px;">Pagado ${formatDate(it.refundDate)}</span>`
+        : `<span class="badge badge-warn" style="margin-left:4px;">Sin reembolso</span>`;
+      return `
+        <div class="item-row">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;">${escapeHtml(it.name)} ${refTag}</div>
+            <div style="font-size:0.73rem;color:var(--muted);">
+              ${money(it.price)} · ${it.refundPct ?? 100}% → ${money(subRef)}${it.reviewDate ? ` · Reseña ${formatDate(it.reviewDate)}` : ''}
+            </div>
+          </div>
+          <div class="row" style="gap:4px;">
+            <button type="button" class="btn-sm ${it.reviewDone ? 'btn-light' : 'btn-primary'}" onclick="toggleItemReview('${o.id}','${it.id}')">
+              ${it.reviewDone ? '✓ Res.' : 'Reseña'}
+            </button>
+            <button type="button" class="btn-sm ${it.refundDate ? 'btn-light' : 'btn-success'}" onclick="toggleItemRefund('${o.id}','${it.id}')">
+              ${it.refundDate ? 'Quitar' : 'Pagado'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const cls = nested ? 'nested-order' : 'card';
+    return `
+      <div class="${cls}">
+        <div class="row-between">
+          <div>
+            ${!nested ? `<div style="font-weight:700;font-size:1rem;">${escapeHtml(o.seller)}</div>` : ''}
+            <div style="font-size:0.8rem;color:var(--accent);font-weight:700;">
+              ${o.orderNumber ? `Pedido #${escapeHtml(o.orderNumber)}` : 'Pedido sin folio'}
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:800;font-size:0.98rem;">${money(m.pendingAmount)} <span style="font-size:0.72rem;font-weight:600;color:var(--muted);">pend.</span></div>
+            <div style="font-size:0.72rem;color:var(--muted);">Caído ${money(m.refundedAmount)} / Total ${money(m.paid)}</div>
+          </div>
+        </div>
+
+        <div class="row wrap" style="gap:6px;margin-top:8px;">
+          ${reviewBadge}
+          ${refundBadge}
+          ${m.cost > 0 ? `<span class="badge badge-sec">Costo real: ${money(m.cost)}</span>` : ''}
+        </div>
+
+        <div class="item-box">${itemsHtml}</div>
+
+        <div class="order-meta">
+          <span>Fecha: <b>${formatDate(o.orderDate)}</b></span>
+          <button type="button" class="btn-dark btn-sm" onclick="openFormModal('${o.id}')">Editar / + Producto</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    let pendingRefund = 0;
+    let totalRefunded = 0;
+    let totalRealCost = 0;
+    let pendingItemsReviews = 0;
+
+    orders.forEach(o => {
+      const m = calcOrderMetrics(o);
+      pendingRefund += m.pendingAmount;
+      totalRefunded += m.refundedAmount;
+      totalRealCost += m.cost;
+      pendingItemsReviews += (m.count - m.reviewsDone);
+    });
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-box">
+        <div class="stat-label">Por recuperar</div>
+        <div class="stat-value" style="color:var(--warning);">${money(pendingRefund)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ya reembolsado</div>
+        <div class="stat-value" style="color:var(--success);">${money(totalRefunded)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Costo real total</div>
+        <div class="stat-value">${money(totalRealCost)}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Productos sin reseña</div>
+        <div class="stat-value" style="color:${pendingItemsReviews ? 'var(--danger)' : 'var(--success)'};">${pendingItemsReviews}</div>
+      </div>
+    `;
+
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered = orders.filter(o => {
+      const m = calcOrderMetrics(o);
+      const matchItems = (o.items || []).some(it => (it.name || '').toLowerCase().includes(q));
+      const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems;
+      if (!matchQ) return false;
+      if (activeFilter === 'falta_resena') return !m.allReviewsDone;
+      if (activeFilter === 'esperando_reembolso') return m.refundStatus !== 'completo';
+      if (activeFilter === 'parcial') return m.refundStatus === 'parcial';
+      if (activeFilter === 'reembolsados') return m.refundStatus === 'completo';
+      return true;
+    });
+
+    const container = document.getElementById('ordersList');
+    if (!filtered.length) {
+      container.innerHTML = `<div class="empty">No hay registros aquí todavía.<br>Toca <b>+ Pedido</b> para agregar el primero.</div>`;
+      return;
+    }
+
+    if (groupMode === 'order') {
+      container.innerHTML = filtered.map(o => renderOrderCard(o, false)).join('');
+      return;
+    }
+
+    const groups = new Map();
+    filtered.forEach(o => {
+      const k = vendorKey(o.seller);
+      if (!groups.has(k)) {
+        groups.set(k, { key: k, name: o.seller || 'Sin vendedor', orders: [] });
+      }
+      groups.get(k).orders.push(o);
+    });
+
+    const sortedGroups = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const autoOpen = Boolean(q) || (openVendors.size === 0 && sortedGroups.length === 1);
+
+    container.innerHTML = sortedGroups.map(g => {
+      let pending = 0;
+      let refunded = 0;
+      let missingReviews = 0;
+      g.orders.forEach(o => {
+        const m = calcOrderMetrics(o);
+        pending += m.pendingAmount;
+        refunded += m.refundedAmount;
+        missingReviews += (m.count - m.reviewsDone);
+      });
+
+      const isOpen = autoOpen || openVendors.has(g.key);
+      return `
+        <div class="card vendor-card ${isOpen ? 'open' : ''}">
+          <div class="vendor-header" onclick="toggleVendorAccordion('${escapeAttr(g.key)}')">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:1.03rem;">${escapeHtml(g.name)}</div>
+              <div class="row wrap" style="gap:6px;margin-top:4px;">
+                <span class="badge badge-sec">${g.orders.length} pedido${g.orders.length === 1 ? '' : 's'}</span>
+                ${missingReviews > 0
+                  ? `<span class="badge badge-pending">${missingReviews} sin reseña</span>`
+                  : `<span class="badge badge-ok">Reseñas al día</span>`}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800;font-size:1rem;color:var(--warning);">${money(pending)}</div>
+              <div style="font-size:0.72rem;color:var(--muted);">Caído ${money(refunded)}</div>
+            </div>
+            <span class="chevron">▼</span>
+          </div>
+
+          <div class="vendor-body">
+            ${g.orders.map(o => renderOrderCard(o, true)).join('')}
+            <button type="button" class="btn-light btn-sm btn-block" style="margin-top:8px;" onclick="openFormModal(null, '${escapeAttr(g.name)}')">
+              + Nuevo pedido para ${escapeHtml(g.name)}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `respaldo-resenas-${todayISO()}.json`;
+    a.click();
+    showToast('Respaldo descargado');
+  }
+
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) return showToast('Archivo no válido');
+        orders = normalizeOrders(data);
+        saveOrders();
+        render();
+        showToast('Respaldo restaurado');
+      } catch {
+        showToast('Error al leer el archivo');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+  function escapeAttr(str) {
+    return String(str).replace(/'/g, "\\'");
+  }
+
+  render();
+</script>
+</body>
+</html>
