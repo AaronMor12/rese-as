@@ -78,10 +78,36 @@
       color: #fff;
       border-color: var(--accent);
     }
-    .acc-chip.active {
+    .acc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 4px 2px 2px;
+      flex-shrink: 0;
+    }
+    .acc-pill.active {
       background: var(--primary);
-      color: #fff;
       border-color: var(--primary);
+    }
+    .acc-pill .acc-chip {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+    }
+    .acc-pill.active .acc-chip { color: #fff; }
+    .acc-edit-btn {
+      background: rgba(15,23,42,0.08);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 4px 7px;
+      font-size: 0.72rem;
+    }
+    .acc-pill.active .acc-edit-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
     }
 
     .accounts-wrap {
@@ -94,6 +120,7 @@
       display: flex;
       gap: 6px;
       margin-top: 6px;
+      flex-wrap: wrap;
     }
 
     .alert-banner {
@@ -372,7 +399,7 @@
     <div class="accounts-scroll" id="accountsBar"></div>
     <div class="accounts-actions">
       <button type="button" class="btn-dark btn-sm" onclick="openAccountModal()">+ Nueva cuenta</button>
-      <button type="button" class="btn-light btn-sm" id="renameAccBtn" onclick="openAccountModal(activeAccount)">Renombrar cuenta</button>
+      <button type="button" class="btn-light btn-sm" onclick="openAccountsManagerModal()">Administrar cuentas</button>
     </div>
   </div>
 
@@ -414,6 +441,18 @@
   </div>
 </main>
 
+<!-- MODAL: ADMINISTRAR CUENTAS -->
+<div class="modal-backdrop" id="accountsManagerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Administrar cuentas</h3>
+      <button type="button" class="btn-light btn-sm" onclick="closeAccountsManagerModal()">Cerrar</button>
+    </div>
+    <div id="accountsManagerList"></div>
+    <button type="button" class="btn-dark btn-block" style="margin-top:12px;" onclick="closeAccountsManagerModal(); openAccountModal();">+ Agregar otra cuenta</button>
+  </div>
+</div>
+
 <!-- MODAL: NUEVA / RENOMBRAR CUENTA -->
 <div class="modal-backdrop" id="accountModal">
   <div class="modal">
@@ -422,8 +461,8 @@
       <button type="button" class="btn-light btn-sm" onclick="closeAccountModal()">Cerrar</button>
     </div>
     <input type="hidden" id="accEditId" />
-    <label>Nombre de la cuenta (ej. ML Principal, TikTok Respaldo, SHEIN Angie)</label>
-    <input type="text" id="accNameInput" placeholder="Escribe un nombre..." />
+    <label>Nombre personalizado de la cuenta</label>
+    <input type="text" id="accNameInput" placeholder="Ej. ML Personal, ML Spaik, TikTok Respaldo..." />
     <label>Plataforma principal de esta cuenta</label>
     <select id="accPlatformSelect">
       <option value="ml">Mercado Libre</option>
@@ -433,7 +472,7 @@
       <option value="general">General / Varias</option>
     </select>
     <div class="row" style="margin-top:14px;">
-      <button type="button" class="btn-primary" style="flex:1;" onclick="saveAccount()">Guardar cuenta</button>
+      <button type="button" class="btn-primary" style="flex:1;" onclick="saveAccount()">Guardar nombre</button>
     </div>
   </div>
 </div>
@@ -610,7 +649,13 @@
       const parsed = JSON.parse(raw);
 
       if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.orders)) {
-        const accounts = parsed.accounts.length ? parsed.accounts : DEFAULT_ACCOUNTS.map(a => ({ ...a }));
+        const accounts = parsed.accounts.length
+          ? parsed.accounts.map(a => ({
+              id: String(a.id || 'acc_' + Math.random().toString(36).slice(2, 7)),
+              name: String(a.name || 'Cuenta').trim() || 'Cuenta',
+              platform: PLATFORMS[a.platform] ? a.platform : 'ml'
+            }))
+          : DEFAULT_ACCOUNTS.map(a => ({ ...a }));
         const fallbackAcc = accounts[0].id;
         return {
           accounts,
@@ -657,23 +702,65 @@
 
   function renderAccountSelectors() {
     const bar = document.getElementById('accountsBar');
-    bar.innerHTML = [
-      `<button type="button" class="acc-chip ${activeAccount === 'todas' ? 'active' : ''}" data-acc="todas">Todas las cuentas</button>`,
-      ...store.accounts.map(a =>
-        `<button type="button" class="acc-chip ${activeAccount === a.id ? 'active' : ''}" data-acc="${escapeAttr(a.id)}">${escapeHtml(a.name)}</button>`
-      )
-    ].join('');
-
-    bar.querySelectorAll('.acc-chip').forEach(btn => {
-      btn.addEventListener('click', () => setAccount(btn.dataset.acc));
-    });
+    const allPill = `
+      <div class="acc-pill ${activeAccount === 'todas' ? 'active' : ''}">
+        <button type="button" class="acc-chip" onclick="setAccount('todas')">Todas las cuentas</button>
+      </div>
+    `;
+    const pills = store.accounts.map(a => `
+      <div class="acc-pill ${activeAccount === a.id ? 'active' : ''}">
+        <button type="button" class="acc-chip" onclick="setAccount('${escapeAttr(a.id)}')">${escapeHtml(a.name)}</button>
+        <button type="button" class="acc-edit-btn" title="Renombrar" onclick="openAccountModal('${escapeAttr(a.id)}')">✎</button>
+      </div>
+    `).join('');
+    bar.innerHTML = allPill + pills;
 
     const modalSel = document.getElementById('accountSelect');
     modalSel.innerHTML = store.accounts
       .map(a => `<option value="${escapeAttr(a.id)}">${escapeHtml(a.name)}</option>`)
       .join('');
+  }
 
-    document.getElementById('renameAccBtn').disabled = activeAccount === 'todas';
+  function openAccountsManagerModal() {
+    const list = document.getElementById('accountsManagerList');
+    list.innerHTML = store.accounts.map(a => {
+      const count = store.orders.filter(o => o.accountId === a.id).length;
+      return `
+        <div class="item-row">
+          <div style="flex:1;min-width:0;">
+            <b>${escapeHtml(a.name)}</b>
+            <div style="font-size:0.74rem;color:var(--muted);">${PLATFORMS[a.platform] || 'General'} · ${count} pedido${count === 1 ? '' : 's'}</div>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn-light btn-sm" onclick="closeAccountsManagerModal(); openAccountModal('${escapeAttr(a.id)}');">Renombrar</button>
+            ${store.accounts.length > 1 ? `<button type="button" class="btn-danger btn-sm" onclick="deleteAccount('${escapeAttr(a.id)}')">Borrar</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('accountsManagerModal').classList.add('open');
+  }
+
+  function closeAccountsManagerModal() {
+    document.getElementById('accountsManagerModal').classList.remove('open');
+  }
+
+  function deleteAccount(accountId) {
+    if (store.accounts.length <= 1) return showToast('Debe quedar al menos una cuenta');
+    const acc = store.accounts.find(a => a.id === accountId);
+    if (!acc || !confirm(`¿Borrar la cuenta "${acc.name}"? Sus pedidos pasarán a la primera cuenta.`)) return;
+    store.accounts = store.accounts.filter(a => a.id !== accountId);
+    const fallback = store.accounts[0].id;
+    store.orders.forEach(o => {
+      if (o.accountId === accountId) o.accountId = fallback;
+    });
+    if (activeAccount === accountId) activeAccount = 'todas';
+    saveStore();
+    renderAccountSelectors();
+    updateHeaderLabel();
+    render();
+    openAccountsManagerModal();
+    showToast('Cuenta eliminada');
   }
 
   function openAccountModal(editId = null) {
@@ -691,6 +778,7 @@
       document.getElementById('accPlatformSelect').value = activePlatform === 'todas' ? 'ml' : activePlatform;
     }
     document.getElementById('accountModal').classList.add('open');
+    setTimeout(() => document.getElementById('accNameInput').focus(), 80);
   }
 
   function closeAccountModal() {
@@ -709,7 +797,7 @@
         acc.name = name;
         acc.platform = platform;
       }
-      showToast('Cuenta renombrada');
+      showToast('Nombre actualizado');
     } else {
       const id = 'acc_' + Date.now();
       store.accounts.push({ id, name, platform });
@@ -1248,125 +1336,4 @@
     const filtered = baseOrders.filter(o => {
       const m = calcOrderMetrics(o);
       const matchItems = (o.items || []).some(it => (it.name || '').toLowerCase().includes(q));
-      const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems;
-      if (!matchQ) return false;
-      if (activeFilter === 'falta_resena') return !m.allReviewsDone;
-      if (activeFilter === 'esperando_reembolso') return m.refundStatus !== 'completo';
-      if (activeFilter === 'parcial') return m.refundStatus === 'parcial';
-      if (activeFilter === 'reembolsados') return m.refundStatus === 'completo';
-      return true;
-    });
-
-    const container = document.getElementById('ordersList');
-    if (!filtered.length) {
-      container.innerHTML = `<div class="empty">No hay registros aquí todavía.<br>Toca <b>+ Pedido</b> para agregar el primero.</div>`;
-      return;
-    }
-
-    if (groupMode === 'order') {
-      container.innerHTML = filtered.map(o => renderOrderCard(o, false)).join('');
-      return;
-    }
-
-    const groups = new Map();
-    filtered.forEach(o => {
-      const scope = `${activePlatform === 'todas' ? o.platform : ''}::${activeAccount === 'todas' ? o.accountId : ''}`;
-      const k = vendorKey(o.seller) + '::' + scope;
-      if (!groups.has(k)) {
-        groups.set(k, { key: k, name: o.seller || 'Sin vendedor', platform: o.platform, accountId: o.accountId, orders: [] });
-      }
-      groups.get(k).orders.push(o);
-    });
-
-    const sortedGroups = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    const autoOpen = Boolean(q) || (openVendors.size === 0 && sortedGroups.length === 1);
-
-    container.innerHTML = sortedGroups.map(g => {
-      let pending = 0;
-      let refunded = 0;
-      let missingReviews = 0;
-      g.orders.forEach(o => {
-        const m = calcOrderMetrics(o);
-        pending += m.pendingAmount;
-        refunded += m.refundedAmount;
-        missingReviews += (m.count - m.reviewsDone);
-      });
-
-      const isOpen = autoOpen || openVendors.has(g.key);
-      const tag = scopeBadgeText(g);
-      return `
-        <div class="card vendor-card ${isOpen ? 'open' : ''}">
-          <div class="vendor-header" onclick="toggleVendorAccordion('${escapeAttr(g.key)}')">
-            <div style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:1.03rem;">${escapeHtml(g.name)}</div>
-              <div class="row wrap" style="gap:6px;margin-top:4px;">
-                ${tag ? `<span class="badge badge-plat">${escapeHtml(tag)}</span>` : ''}
-                <span class="badge badge-sec">${g.orders.length} pedido${g.orders.length === 1 ? '' : 's'}</span>
-                ${missingReviews > 0
-                  ? `<span class="badge badge-pending">${missingReviews} sin reseña</span>`
-                  : `<span class="badge badge-ok">Reseñas al día</span>`}
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-weight:800;font-size:1rem;color:var(--warning);">${money(pending)}</div>
-              <div style="font-size:0.72rem;color:var(--muted);">Caído ${money(refunded)}</div>
-            </div>
-            <span class="chevron">▼</span>
-          </div>
-
-          <div class="vendor-body">
-            ${g.orders.map(o => renderOrderCard(o, true)).join('')}
-            <button type="button" class="btn-light btn-sm btn-block" style="margin-top:8px;" onclick="openFormModal(null, '${escapeAttr(g.name)}', '${g.platform}', '${g.accountId}')">
-              + Nuevo pedido para ${escapeHtml(g.name)}
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `respaldo-resenas-cuentas-${todayISO()}.json`;
-    a.click();
-    showToast('Respaldo descargado');
-  }
-
-  document.getElementById('importFile').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        store = loadStore();
-        activeAccount = 'todas';
-        renderAccountSelectors();
-        updateHeaderLabel();
-        render();
-        showToast('Respaldo restaurado');
-      } catch {
-        showToast('Error al leer el archivo');
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[m]));
-  }
-  function escapeAttr(str) {
-    return String(str).replace(/'/g, "\\'");
-  }
-
-  renderAccountSelectors();
-  updateHeaderLabel();
-  render();
-</script>
-</body>
-</html>
+      const matchQ = !q || (o.seller || '').toLowerCase().includes(q) || (o.orderNumber || '').toLowerCase().includes(q) || matchItems
